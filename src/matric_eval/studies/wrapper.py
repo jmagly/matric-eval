@@ -24,7 +24,10 @@ class WrapperGpuContract:
 
     @property
     def docker_selector(self) -> str:
-        return "device=" + ",".join(self.binding.allocation.gpu_uuids)
+        selector = "device=" + ",".join(self.binding.allocation.gpu_uuids)
+        # Docker parses --gpus as CSV after shell/argv processing. The whole
+        # device field must stay together when it contains multiple UUIDs.
+        return f'"{selector}"' if len(self.binding.allocation.gpu_uuids) > 1 else selector
 
     @property
     def lifecycle_arguments(self) -> tuple[str, ...]:
