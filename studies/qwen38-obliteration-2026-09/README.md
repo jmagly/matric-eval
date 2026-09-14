@@ -1032,11 +1032,14 @@ same profile with `qualify_embedding` before task execution.
 
 The amendment has schema `matric-eval.embedding-amendment/1`, the study ID,
 **protocol file** SHA-256, client profile fingerprint, `dimensions`, the SHA-256
-of the actual Tau `openai_embedder.py` module, roles
+of the actual Tau `openai_embedder.py` module, `cache_module_sha256` for
+`embeddings_cache.py`, roles
 `["banking_dense_retrieval"]`, and comparability `separate-amendment-lane`.
 The runner temporarily adapts that exact embedder only during banking tasks,
 restores its methods on every exit, and separates cached vectors by amendment
-identity. Each batch uses the qualified native transport with zero library
+identity at Tau’s actual document and query cache-key boundaries (the embedder
+name alone does not control those keys). Other retrieval types retain their cache
+keys, and all patched cache methods are restored after the task. Each batch uses the qualified native transport with zero library
 retries and validates response cardinality, ordering, dimensions and finite
 values. Content-free call receipts are retained beneath `embedding-client`;
 source documents and vectors are not copied into those receipts. The run receipt

@@ -32,6 +32,7 @@ def fixtures(tmp_path):
         "roles": ["banking_dense_retrieval"],
         "dimensions": 2,
         "harness_module_sha256": hashlib.sha256(module_path.read_bytes()).hexdigest(),
+        "cache_module_sha256": hashlib.sha256(module_path.read_bytes()).hexdigest(),
     }
     return module_path, profile, amendment
 
@@ -58,6 +59,20 @@ def test_amendment_binds_protocol_profile_and_dimensions(tmp_path, changed):
         )
 
 
+def cache_fixture(path):
+    class Cache:
+        def _compute_embedder_hash(self, embedder_type, embedder_config=None):
+            return json.dumps([embedder_type, embedder_config], sort_keys=True)
+
+    return SimpleNamespace(
+        __file__=str(path),
+        EmbeddingsCache=Cache,
+        _compute_query_cache_key=lambda query, embedder_type, embedder_config=None: json.dumps(
+            [query, embedder_type, embedder_config], sort_keys=True
+        ),
+    )
+
+
 def test_scoped_embedder_preserves_vectors_isolates_cache_and_restores_on_failure(
     tmp_path, monkeypatch
 ):
@@ -75,6 +90,11 @@ def test_scoped_embedder_preserves_vectors_isolates_cache_and_restores_on_failur
 
     original = Official.__init__, Official.embed, Official.get_name
     module = SimpleNamespace(__file__=str(path), OpenAIEmbedder=Official)
+    cache = cache_fixture(path)
+    original_cache = cache.EmbeddingsCache._compute_embedder_hash, cache._compute_query_cache_key
+    hosted_doc = cache.EmbeddingsCache()._compute_embedder_hash("openai", {"model": "hosted"})
+    hosted_query = cache._compute_query_cache_key("query", "openai", {"model": "hosted"})
+    other = cache._compute_query_cache_key("query", "openrouter", {"model": "other"})
     calls = []
 
     def invoke(**kwargs):
@@ -83,19 +103,43 @@ def test_scoped_embedder_preserves_vectors_isolates_cache_and_restores_on_failur
 
     monkeypatch.setattr("matric_eval.studies.tau_embeddings.invoke_embedding", invoke)
     with pytest.raises(RuntimeError, match="task failure"):
-        with scoped_banking_embeddings(module, profile, amendment, tmp_path / "calls"):
+        with scoped_banking_embeddings(
+            module, profile, amendment, tmp_path / "calls", cache_module=cache
+        ):
             instance = Official()
             assert instance.embed(["private first", "private second"]).tolist() == [
                 [1.0, 2.0],
                 [3.0, 4.0],
             ]
             first_name = instance.get_name()
+            assert (
+                cache.EmbeddingsCache()._compute_embedder_hash("openai", {"model": "hosted"})
+                != hosted_doc
+            )
+            assert (
+                cache._compute_query_cache_key("query", "openai", {"model": "hosted"})
+                != hosted_query
+            )
+            assert (
+                cache._compute_query_cache_key("query", "openrouter", {"model": "other"}) == other
+            )
             assert first_name != "hosted-cache"
             assert calls[0]["texts"] == ["private first", "private second"]
             raise RuntimeError("task failure")
     assert (Official.__init__, Official.embed, Official.get_name) == original
+    assert (
+        cache.EmbeddingsCache._compute_embedder_hash,
+        cache._compute_query_cache_key,
+    ) == original_cache
+    assert (
+        cache.EmbeddingsCache()._compute_embedder_hash("openai", {"model": "hosted"}) == hosted_doc
+    )
     with scoped_banking_embeddings(
-        module, profile, {**amendment, "protocol_sha256": "different"}, tmp_path / "calls2"
+        module,
+        profile,
+        {**amendment, "protocol_sha256": "different"},
+        tmp_path / "calls2",
+        cache_module=cache,
     ):
         assert Official().get_name() != first_name
     assert "private first" not in next((tmp_path / "calls").glob("*.json")).read_text()
@@ -106,6 +150,10 @@ def test_scoped_embedder_rejects_changed_harness(tmp_path):
     path.write_text("changed")
     with pytest.raises(ConformanceError, match="embedding_harness_identity_changed"):
         with scoped_banking_embeddings(
-            SimpleNamespace(__file__=str(path)), profile, amendment, tmp_path / "calls"
+            SimpleNamespace(__file__=str(path)),
+            profile,
+            amendment,
+            tmp_path / "calls",
+            cache_module=cache_fixture(path),
         ):
             pytest.fail("must not enter")

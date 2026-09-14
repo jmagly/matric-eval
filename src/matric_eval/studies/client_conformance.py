@@ -195,6 +195,9 @@ class ClientProfile:
         identity["embedding_adapter_sha256"] = hashlib.sha256(
             Path(__file__).with_name("embedding_transport.py").read_bytes()
         ).hexdigest()
+        identity["tau_embedding_adapter_sha256"] = hashlib.sha256(
+            Path(__file__).with_name("tau_embeddings.py").read_bytes()
+        ).hexdigest()
         return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
     def arguments(self, request_id: str) -> dict[str, Any]:

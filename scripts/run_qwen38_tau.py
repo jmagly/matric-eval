@@ -732,6 +732,7 @@ def run_tau(args: argparse.Namespace) -> JsonObject:
             embedding_scope: AbstractContextManager[None] = nullcontext()
             if embedding_profile is not None and domain == "banking_knowledge":
                 import tau2.knowledge.embedders.openai_embedder as embedding_module
+                import tau2.knowledge.embeddings_cache as embedding_cache_module
 
                 from matric_eval.studies.tau_embeddings import scoped_banking_embeddings
 
@@ -740,6 +741,7 @@ def run_tau(args: argparse.Namespace) -> JsonObject:
                     embedding_profile,
                     embedding_amendment,
                     args.result_dir / "embedding-client",
+                    cache_module=embedding_cache_module,
                 )
             with (
                 auxiliary_scope,
