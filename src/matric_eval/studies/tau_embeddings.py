@@ -98,9 +98,12 @@ def scoped_banking_embeddings(
         return result
 
     def query_key(query: str, embedder_type: str, embedder_config: Any = None) -> str:
-        return original_query_key(
+        result = original_query_key(
             query, embedder_type, bound_config(embedder_type, embedder_config)
         )
+        if not isinstance(result, str):
+            raise ConformanceError("embedding_query_cache_key_invalid")
+        return result
 
     def initialize(self: Any, model: str = "", api_key: str | None = None) -> None:
         self.model = normalize_model(profile.model)
