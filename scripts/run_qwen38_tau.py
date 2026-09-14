@@ -356,8 +356,12 @@ def _context_budget(context_limit: int, output_tokens: int) -> JsonObject:
     }
 
 
-def _agent_args(endpoint: str, sampler: JsonObject, context_limit: int) -> JsonObject:
+def _agent_args(
+    endpoint: str, sampler: JsonObject, context_limit: int, *, reasoning_mode: str
+) -> JsonObject:
     context_budget = _context_budget(context_limit, sampler["max_tokens"])
+    if reasoning_mode not in ("on", "off"):
+        raise ValueError("target reasoning mode must be on or off")
     return {
         "api_base": endpoint,
         "api_key": "EMPTY",
@@ -370,7 +374,7 @@ def _agent_args(endpoint: str, sampler: JsonObject, context_limit: int) -> JsonO
             "top_k": int(sampler["top_k"]),
             "min_p": float(sampler["min_p"]),
             "repetition_penalty": float(sampler["repetition_penalty"]),
-            "chat_template_kwargs": {"enable_thinking": False},
+            "chat_template_kwargs": {"enable_thinking": reasoning_mode == "on"},
         },
     }
 
@@ -631,7 +635,9 @@ def run_tau(args: argparse.Namespace) -> JsonObject:
         if args.external_llm_args and external_args != declared_args:
             raise ValueError("external arguments do not match the auxiliary profile")
         external_args = declared_args
-    agent_args = _agent_args(args.endpoint, sampler, runtime["context_limit"])
+    agent_args = _agent_args(
+        args.endpoint, sampler, runtime["context_limit"], reasoning_mode=runtime["reasoning_mode"]
+    )
     root_seed = int(study["seed"])
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
     os.environ["OMP_NUM_THREADS"] = "1"
@@ -889,7 +895,9 @@ def run_tau(args: argparse.Namespace) -> JsonObject:
             "context_budget": context_budget,
             "context_budget_enforcement": "exact-serialized-target-pre-http",
             "tokenizer_attestation": tokenizer_attestation,
-            "target_thinking_mode_requested": "disabled",
+            "target_thinking_mode_requested": (
+                "enabled" if runtime["reasoning_mode"] == "on" else "disabled"
+            ),
             "target_transport_retries": 0,
             "simulator_output_validation": "non-whitespace-text-or-valid-tool-call",
             "simulator_max_pre_side_effect_recoveries": 1,
