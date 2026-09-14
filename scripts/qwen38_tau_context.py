@@ -227,8 +227,13 @@ def tokenizer_file_hashes(model_path: Path) -> JsonObject:
 def build_token_counter(
     tokenizer: ChatTemplateTokenizer,
     template: str,
+    *,
+    enable_thinking: bool = False,
 ) -> TokenCounter:
     """Build the exact chat-template counter shared with the pinned server runtime."""
+
+    if type(enable_thinking) is not bool:
+        raise ValueError("token counter thinking mode must be a boolean")
 
     def count(messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None) -> int:
         # Tau retains OpenAI wire-format tool-call arguments as JSON strings.
@@ -269,7 +274,7 @@ def build_token_counter(
             tokenize=True,
             add_generation_prompt=True,
             chat_template=template,
-            enable_thinking=False,
+            enable_thinking=enable_thinking,
         )
         token_ids = encoded.get("input_ids") if isinstance(encoded, Mapping) else encoded
         if not isinstance(token_ids, list) or not all(
@@ -288,6 +293,7 @@ def load_attested_tokenizer(
     expected_template_sha256: str,
     expected_transformers_version: str,
     tokenizer_factory: Callable[..., ChatTemplateTokenizer] | None = None,
+    enable_thinking: bool = False,
 ) -> tuple[TokenCounter, JsonObject]:
     """Load the local tokenizer only after matching server versions and template."""
     installed = importlib.metadata.version("transformers")
@@ -303,7 +309,8 @@ def load_attested_tokenizer(
         tokenizer_factory = AutoTokenizer.from_pretrained
     tokenizer = tokenizer_factory(str(model_path), local_files_only=True, trust_remote_code=False)
     assets = tokenizer_file_hashes(model_path)
-    return build_token_counter(tokenizer, template), {
+    return build_token_counter(tokenizer, template, enable_thinking=enable_thinking), {
+        "enable_thinking": enable_thinking,
         "transformers_version": installed,
         "chat_template_sha256": template_sha256,
         "tokenizer_class": type(tokenizer).__name__,

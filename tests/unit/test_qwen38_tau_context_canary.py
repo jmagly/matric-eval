@@ -106,3 +106,40 @@ def test_main_records_content_free_failure_receipt(
     assert receipt["status"] == "failed"
     assert receipt["failure"] == {"type": "RuntimeError"}
     assert "sensitive" not in output.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_canary_http_boundary_requires_matching_thinking_mode(enabled: bool) -> None:
+    import threading
+    import urllib.error
+    import urllib.request
+
+    server = canary._CanaryServer(("127.0.0.1", 0), canary._Handler)
+    server.enable_thinking = enabled
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+
+        def send(mode: bool) -> int:
+            request = urllib.request.Request(
+                f"http://127.0.0.1:{server.server_port}/v1/chat/completions",
+                data=json.dumps(
+                    {
+                        "max_tokens": 8192,
+                        "chat_template_kwargs": {"enable_thinking": mode},
+                    }
+                ).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return response.status
+
+        assert send(enabled) == 200
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            send(not enabled)
+        assert exc.value.code == 400
+        assert server.requests_seen == 1
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)

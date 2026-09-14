@@ -360,8 +360,10 @@ def test_endpoint_and_private_result_helpers(
     assert first != second
 
 
+@pytest.mark.parametrize("mode", ["on", "off"])
 def test_target_counter_requires_exact_server_template_context_and_parsers(
     monkeypatch: pytest.MonkeyPatch,
+    mode: str,
 ) -> None:
     model_path = Path("/qualified/model")
     template = Path("/private/chat-template.jinja")
@@ -397,12 +399,13 @@ def test_target_counter_requires_exact_server_template_context_and_parsers(
         server_receipt=receipt,
         model_path=model_path,
         chat_template=template,
-        runtime={"context_limit": 32768, "chat_template_sha256": "a" * 64},
+        runtime={"context_limit": 32768, "chat_template_sha256": "a" * 64, "reasoning_mode": mode},
         transformers_version="5.14.1",
     )
     assert counter == "counter"
     assert evidence == {"status": "attested"}
     assert captured["expected_template_sha256"] == "a" * 64
+    assert captured["enable_thinking"] is (mode == "on")
 
     receipt["runtime"]["arguments"][-1] = "wrong"
     with pytest.raises(ValueError, match="wrong tool/reasoning parser"):
@@ -410,7 +413,11 @@ def test_target_counter_requires_exact_server_template_context_and_parsers(
             server_receipt=receipt,
             model_path=model_path,
             chat_template=template,
-            runtime={"context_limit": 32768, "chat_template_sha256": "a" * 64},
+            runtime={
+                "context_limit": 32768,
+                "chat_template_sha256": "a" * 64,
+                "reasoning_mode": "on",
+            },
             transformers_version="5.14.1",
         )
 

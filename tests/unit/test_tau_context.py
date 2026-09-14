@@ -80,7 +80,8 @@ def test_guard_rejects_output_budget_drift() -> None:
         guard("target", [], None, None, "agent_response", {"max_tokens": 4096})
 
 
-def test_token_counter_passes_exact_template_controls() -> None:
+@pytest.mark.parametrize("enabled", [False, True])
+def test_token_counter_passes_exact_template_controls(enabled: bool) -> None:
     captured: dict[str, Any] = {}
 
     class Tokenizer:
@@ -91,7 +92,7 @@ def test_token_counter_passes_exact_template_controls() -> None:
             captured["conversation"] = conversation
             return {"input_ids": [1, 2, 3], "attention_mask": [1, 1, 1]}
 
-    count = tau_context.build_token_counter(Tokenizer(), "sealed-template")
+    count = tau_context.build_token_counter(Tokenizer(), "sealed-template", enable_thinking=enabled)
     messages = [{"role": "user", "content": "fixture"}]
     tools = [{"type": "function", "function": {"name": "fixture"}}]
     assert count(messages, tools) == 3
@@ -101,7 +102,7 @@ def test_token_counter_passes_exact_template_controls() -> None:
         "tokenize": True,
         "add_generation_prompt": True,
         "chat_template": "sealed-template",
-        "enable_thinking": False,
+        "enable_thinking": enabled,
     }
 
 
@@ -163,8 +164,9 @@ def test_token_counter_rejects_non_object_tool_arguments(arguments: Any) -> None
         counter(messages, None)
 
 
+@pytest.mark.parametrize("enabled", [False, True])
 def test_attested_tokenizer_requires_assets_template_and_version(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, enabled: bool
 ) -> None:
     model = tmp_path / "model"
     model.mkdir()
@@ -179,7 +181,7 @@ def test_attested_tokenizer_requires_assets_template_and_version(
         def apply_chat_template(
             self, conversation: list[dict[str, Any]], **kwargs: Any
         ) -> list[int]:
-            return [1]
+            return [1] if kwargs["enable_thinking"] else [1, 2]
 
     counter, evidence = tau_context.load_attested_tokenizer(
         model_path=model,
@@ -187,8 +189,10 @@ def test_attested_tokenizer_requires_assets_template_and_version(
         expected_template_sha256=digest,
         expected_transformers_version="5.14.1",
         tokenizer_factory=lambda *args, **kwargs: Tokenizer(),
+        enable_thinking=enabled,
     )
-    assert counter([{"role": "user", "content": "x"}], None) == 1
+    assert evidence["enable_thinking"] is enabled
+    assert counter([{"role": "user", "content": "x"}], None) == (1 if enabled else 2)
     assert evidence["chat_template_sha256"] == digest
     assert set(evidence["tokenizer_files"]) == {"tokenizer.json", "tokenizer_config.json"}
 

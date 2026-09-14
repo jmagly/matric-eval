@@ -83,23 +83,47 @@ def usage(path: Path, *, backing_device_only: bool = False) -> tuple[int, int]:
     """Allocated blocks and unique inodes; links never traverse ownership boundaries."""
     seen: set[tuple[int, int]] = set()
     size = 0
+
+    def walk_error(error: OSError) -> None:
+        # Compilers atomically rename/remove temporary descendants while the
+        # sampler walks. Only a proven vanished descendant is harmless.
+        missing = Path(error.filename) if error.filename is not None else None
+        if isinstance(error, FileNotFoundError) and missing is not None and path in missing.parents:
+            return
+        raise error
+
+    def child_stat(entry: Path) -> os.stat_result | None:
+        try:
+            return entry.lstat()
+        except FileNotFoundError:
+            if entry == path:
+                raise
+            return None
+
     try:
-        device = path.stat().st_dev
-        for root, dirs, files in os.walk(
-            path, followlinks=False, onerror=lambda e: (_ for _ in ()).throw(e)
-        ):
+        initial = path.stat()
+        device = initial.st_dev
+        for root, dirs, files in os.walk(path, followlinks=False, onerror=walk_error):
             if backing_device_only:
                 # Docker merged overlay mounts expose existing image blocks again;
                 # account the backing data root, not those virtual filesystem views.
-                dirs[:] = [name for name in dirs if (Path(root) / name).lstat().st_dev == device]
+                retained = []
+                for name in dirs:
+                    stat = child_stat(Path(root) / name)
+                    if stat is not None and stat.st_dev == device:
+                        retained.append(name)
+                dirs[:] = retained
             for entry in [Path(root), *(Path(root) / name for name in dirs + files)]:
-                stat = entry.lstat()
-                if backing_device_only and stat.st_dev != device:
+                stat = child_stat(entry)
+                if stat is None or (backing_device_only and stat.st_dev != device):
                     continue
                 key = (stat.st_dev, stat.st_ino)
                 if key not in seen:
                     seen.add(key)
                     size += stat.st_blocks * 512
+        final = path.stat()
+        if (initial.st_dev, initial.st_ino) != (final.st_dev, final.st_ino):
+            raise StorageBlocker("storage_io_identity", "allocation root changed during sampling")
         return size, len(seen)
     except OSError as exc:
         raise StorageBlocker("storage_io", f"{path}: {exc}") from exc
