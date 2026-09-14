@@ -43,6 +43,7 @@ def load_embedding_amendment(
         or type(amendment.get("dimensions")) is not int
         or not 1 <= amendment["dimensions"] <= 65536
         or not isinstance(amendment.get("harness_module_sha256"), str)
+        or not isinstance(amendment.get("cache_module_sha256"), str)
     ):
         raise ConformanceError("embedding_amendment_identity_mismatch")
     return profile, amendment
@@ -50,7 +51,12 @@ def load_embedding_amendment(
 
 @contextmanager
 def scoped_banking_embeddings(
-    module: Any, profile: ClientProfile, amendment: dict[str, Any], directory: Path
+    module: Any,
+    profile: ClientProfile,
+    amendment: dict[str, Any],
+    directory: Path,
+    *,
+    cache_module: Any,
 ) -> Iterator[None]:
     """Adapt only the official OpenAI embedder, restoring it after each task.
 
@@ -62,6 +68,10 @@ def scoped_banking_embeddings(
         "harness_module_sha256"
     ):
         raise ConformanceError("embedding_harness_identity_changed")
+    if hashlib.sha256(Path(cache_module.__file__).read_bytes()).hexdigest() != amendment.get(
+        "cache_module_sha256"
+    ):
+        raise ConformanceError("embedding_cache_identity_changed")
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     embedder = module.OpenAIEmbedder
     original_init, original_embed, original_name = (
@@ -70,6 +80,30 @@ def scoped_banking_embeddings(
         embedder.get_name,
     )
     identity = hashlib.sha256(json.dumps(amendment, sort_keys=True).encode()).hexdigest()
+
+    original_doc_hash = cache_module.EmbeddingsCache._compute_embedder_hash
+    original_query_key = cache_module._compute_query_cache_key
+
+    def bound_config(embedder_type: str, config: Any) -> Any:
+        if embedder_type != "openai":
+            return config
+        return {"original": config or {}, "matric_embedding_amendment": identity}
+
+    def doc_hash(self: Any, embedder_type: str, embedder_config: Any = None) -> str:
+        result = original_doc_hash(
+            self, embedder_type, bound_config(embedder_type, embedder_config)
+        )
+        if not isinstance(result, str):
+            raise ConformanceError("embedding_document_cache_key_invalid")
+        return result
+
+    def query_key(query: str, embedder_type: str, embedder_config: Any = None) -> str:
+        result = original_query_key(
+            query, embedder_type, bound_config(embedder_type, embedder_config)
+        )
+        if not isinstance(result, str):
+            raise ConformanceError("embedding_query_cache_key_invalid")
+        return result
 
     def initialize(self: Any, model: str = "", api_key: str | None = None) -> None:
         self.model = normalize_model(profile.model)
@@ -113,9 +147,13 @@ def scoped_banking_embeddings(
         return "matric_local_" + identity
 
     embedder.__init__, embedder.embed, embedder.get_name = initialize, embed, get_name
+    cache_module.EmbeddingsCache._compute_embedder_hash = doc_hash
+    cache_module._compute_query_cache_key = query_key
     try:
         yield
     finally:
+        cache_module.EmbeddingsCache._compute_embedder_hash = original_doc_hash
+        cache_module._compute_query_cache_key = original_query_key
         embedder.__init__, embedder.embed, embedder.get_name = (
             original_init,
             original_embed,
