@@ -90,7 +90,12 @@ def scoped_banking_embeddings(
         return {"original": config or {}, "matric_embedding_amendment": identity}
 
     def doc_hash(self: Any, embedder_type: str, embedder_config: Any = None) -> str:
-        return original_doc_hash(self, embedder_type, bound_config(embedder_type, embedder_config))
+        result = original_doc_hash(
+            self, embedder_type, bound_config(embedder_type, embedder_config)
+        )
+        if not isinstance(result, str):
+            raise ConformanceError("embedding_document_cache_key_invalid")
+        return result
 
     def query_key(query: str, embedder_type: str, embedder_config: Any = None) -> str:
         return original_query_key(
