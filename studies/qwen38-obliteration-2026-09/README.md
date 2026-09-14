@@ -1003,3 +1003,20 @@ inference contract and must match across models.
 All repository and dataset URLs resolve to the immutable revisions in `protocol.yaml`.
 Model-card scores are treated as self-reported background, never as this study's
 baseline.
+
+### Scoring reproducibility correction
+
+IFEval constructors can choose random fallback constraints. Seed the instruction
+RNG from study seed and sample ID, reset identically for strict and loose views,
+and restore caller RNG state. Score details retain the seed. This preserves the
+pinned evaluator behavior without repairing its constraint semantics. Sample 1122
+requests hashtags, but the pinned letter-frequency checker replaces the hash
+character with a random alphabetic letter. Disclose this case and report a
+sensitivity analysis excluding it from all models together.
+
+The LiveCodeBench outer deadline includes 120 seconds for container startup and
+imports in addition to the test budget. Expiry is an infrastructure error, never
+a zero model score. Official per-test timeouts remain six seconds. Score after
+checkpoint loading and generation finish, repeat to fresh paths, and require
+byte-identical score files. Preserve differing passes as superseded evidence;
+do not select favorable per-case results.
