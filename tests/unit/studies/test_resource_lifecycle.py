@@ -1297,3 +1297,58 @@ def test_a_workers_specific_reason_survives_the_outer_handler(lifecycle, admissi
             preflight_plan=admission_plan,
         )
     assert lifecycle.record["reason"] == "foreign_allocation_on_leased_device"
+
+
+@pytest.mark.parametrize(
+    ("reservation", "free", "admitted"),
+    [
+        (142540, (71270, 71270), True),
+        (142540, (81920, 71269), False),
+        (142541, (71271, 71271), True),
+        (142541, (81920, 71270), False),
+        (71270, (71270,), True),
+        (71270, (71269,), False),
+    ],
+)
+def test_launch_admission_checks_per_device_share(
+    tmp_path, monkeypatch, reservation, free, admitted
+):
+    from matric_eval.studies import resource_lifecycle as module
+    from matric_eval.studies.device_memory import DeviceMemoryCeilingError
+
+    class BrokerWithDevices(FakeBroker):
+        def call(self, action, **fields):
+            result = super().call(action, **fields)
+            result["gpus"] = [
+                {"uuid": gpu, "total_mib": 81920, "used_mib": 81920 - available}
+                for gpu, available in zip((GPU_A, GPU_B), free, strict=False)
+            ]
+            return result
+
+    broker = BrokerWithDevices()
+    value = ResourceLifecycle(tmp_path / "rank-admission", broker, FakeDocker())
+    value.prepare("run", "attempt", (GPU_A, GPU_B)[: len(free)], "test", memory_mib=reservation)
+    monkeypatch.setattr(
+        module, "execute_plan", lambda *args, **kwargs: {"plan_fingerprint": "test"}
+    )
+    monkeypatch.setattr(module, "validate_admission", lambda *args, **kwargs: None)
+    launches = []
+
+    def post_admission(token):
+        launches.append(token)
+        raise RuntimeError("test post-admission boundary reached")
+
+    monkeypatch.setattr(value, "_lease_foreign_baseline", post_admission)
+    try:
+        if admitted:
+            with pytest.raises(RuntimeError, match="test post-admission boundary reached"):
+                value.run(["fixture"], 1, preflight_plan={})
+        else:
+            with pytest.raises(DeviceMemoryCeilingError, match="lacks room"):
+                value.run(["fixture"], 1, preflight_plan={})
+        assert len(launches) == int(admitted)
+        assert broker.acquisitions[0]["requested_mib"] == reservation
+        assert broker.leases == []
+        assert value.record["cleanup"] == "complete"
+    finally:
+        value.close()

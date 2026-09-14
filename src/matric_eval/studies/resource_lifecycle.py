@@ -743,8 +743,12 @@ class ResourceLifecycle:
             # check can only compare advertised capacity, because by then the
             # study's own weights are resident; a co-tenant was therefore
             # admitted and OOM-killed mid-load. See issue 213.
+            # The broker reservation is aggregate; the launch guard checks each
+            # rank. Round up so a non-divisible allocation cannot under-reserve.
+            device_count = len(allocation.gpu_uuids)
+            required_per_device = (allocation.memory_mib + device_count - 1) // device_count
             assert_free_from_status(
-                self.broker.call("status"), allocation.gpu_uuids, allocation.memory_mib
+                self.broker.call("status"), allocation.gpu_uuids, required_per_device
             )
             lease_baseline = self._lease_foreign_baseline(token)
 
