@@ -1,14 +1,99 @@
+import io
 import json
 import os
 import runpy
 import stat
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = ROOT / "scripts/qualify_qwen38_tp2.py"
 CHECKER = ROOT / "scripts/check_qwen38_tp2_preflight.py"
 GPU_A = "GPU-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 GPU_B = "GPU-bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+
+
+@pytest.mark.parametrize("memory_delta", [0, 1])
+def test_target_preflight_validates_registered_aggregate_memory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, memory_delta: int
+) -> None:
+    from matric_eval.studies.batch import parallelism_attestation
+    from matric_eval.studies.gpu import (
+        A100_TP2_PROFILE,
+        NVLINK_P2P_TOPOLOGY_POLICY,
+        GpuAllocation,
+        GpuExecutionBinding,
+    )
+
+    check = runpy.run_path(str(CHECKER))["_check_target"]
+    gpus = [GPU_A, GPU_B]
+    model_path = tmp_path / "model"
+    study = SimpleNamespace(parallelism_profile=A100_TP2_PROFILE, canonical_sha256="a" * 64)
+    allocation = GpuAllocation(
+        tuple(gpus),
+        2 * A100_TP2_PROFILE.minimum_memory_mib_per_device + memory_delta,
+        NVLINK_P2P_TOPOLOGY_POLICY,
+    )
+    attestation = parallelism_attestation(
+        GpuExecutionBinding(allocation, A100_TP2_PROFILE),
+        tensor_parallel_size=2,
+        pipeline_parallel_size=1,
+        visible_gpu_uuids=gpus,
+    )
+    (tmp_path / "record.json").write_text(
+        json.dumps({"gpu_uuids": gpus, "container": "owned", "resource_id": "resource"})
+    )
+    receipt = tmp_path / "server.json"
+    receipt.write_text(
+        json.dumps(
+            {"protocol_sha256": study.canonical_sha256, "runtime": {"parallelism": attestation}}
+        )
+    )
+
+    class FakeDocker:
+        def __init__(self, host):
+            pass
+
+        def inspect(self, container):
+            assert container == "owned"
+            return {
+                "Id": "owned-id",
+                "State": {"Running": True},
+                "Config": {"Labels": {"matric.resource": "resource"}},
+                "HostConfig": {"DeviceRequests": [{"Driver": "nvidia", "DeviceIDs": gpus}]},
+            }
+
+        def cuda(self):
+            return [(GPU_A, 1), (GPU_B, 2)]
+
+        def cgroup(self, pid):
+            return "/docker/owned-id"
+
+    monkeypatch.setitem(check.__globals__, "Docker", FakeDocker)
+    monkeypatch.setattr(
+        check.__globals__["urllib"].request,
+        "urlopen",
+        lambda *args, **kwargs: io.BytesIO(
+            json.dumps({"data": [{"id": "source"}, {"id": str(model_path)}]}).encode()
+        ),
+    )
+    args = SimpleNamespace(
+        resource_directory=tmp_path,
+        gpu=gpus,
+        server_receipt=receipt,
+        port=18093,
+        model_id="source",
+        model_path=model_path,
+    )
+    if memory_delta:
+        with pytest.raises(RuntimeError, match="execution binding"):
+            check(args, study)
+    else:
+        result = check(args, study)
+        assert result["cuda_gpu_uuids"] == gpus
+        assert result["tensor_parallel_size"] == 2
 
 
 def _runner_namespace():
