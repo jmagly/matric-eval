@@ -83,7 +83,11 @@ def _check_target(args: argparse.Namespace, study: StudyProtocol) -> dict[str, A
     parallelism = receipt.get("runtime", {}).get("parallelism")
     if not isinstance(parallelism, dict):
         raise RuntimeError("server receipt lacks parallelism evidence")
-    allocation = GpuAllocation(tuple(args.gpu), 75_000, NVLINK_P2P_TOPOLOGY_POLICY)
+    allocation = GpuAllocation(
+        tuple(args.gpu),
+        len(expected) * study.parallelism_profile.minimum_memory_mib_per_device,
+        NVLINK_P2P_TOPOLOGY_POLICY,
+    )
     binding = validate_parallelism_attestation(
         GpuExecutionBinding(allocation, study.parallelism_profile), parallelism
     )
