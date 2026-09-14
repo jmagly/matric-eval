@@ -187,6 +187,35 @@ def test_rejects_result_batch_hash_drift(
         turn2_builder.build_turn2(args)
 
 
+def test_history_contains_final_answers_and_preserves_unanswered_turns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    args, _questions, study = _fixture(tmp_path)
+    rows = [json.loads(line) for line in args.first_turn_results.read_text().splitlines()]
+    expected = []
+    for row in rows:
+        if row["allocation_id"] != "mtbench":
+            continue
+        row["runtime"]["engine"] = "vllm"
+        if len(expected) % 2:
+            row["completion"] = "Unfinished private reasoning with a possible answer"
+            expected.append("")
+        else:
+            row["completion"] = "Private reasoning</think>Final answer"
+            expected.append("Final answer")
+    _write_jsonl(args.first_turn_results, rows)
+    revision = next(a.dataset_revision for a in study.benchmarks if a.id == "mtbench")
+    monkeypatch.setattr(turn2_builder, "_git_revision", lambda _path: revision)
+
+    receipt = turn2_builder.build_turn2(args)
+
+    requests = [json.loads(line) for line in args.output.read_text().splitlines()]
+    assert [r["messages"][-2]["content"] for r in requests] == expected
+    assert len(requests) == 5
+    assert receipt["first_turn_answer_status_counts"] == {"complete": 3, "missing-delimiter": 2}
+    assert "Private reasoning" not in args.output.read_text()
+
+
 def test_refuses_to_overwrite_existing_output(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

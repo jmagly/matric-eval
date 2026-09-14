@@ -181,6 +181,91 @@ def test_official_ifeval_language_detection_is_repeatable() -> None:
     assert first[0][0]["score"] == 1.0
 
 
+@pytest.mark.parametrize(
+    ("completion", "expected"),
+    [
+        ('I must produce only JSON. </think>\n{"ok": true}', 1.0),
+        ('Perhaps I should answer with {"ok": true}, but I am still thinking.', 0.0),
+    ],
+)
+def test_ifeval_scores_final_answer_not_reasoning(completion: str, expected: float) -> None:
+    study = StudyProtocol.from_yaml(PROTOCOL)
+    result = _result(study, "ifeval", "json", completion)
+    result["runtime"] = {"engine": "vllm"}
+    rows, _ = score_offline_outputs(
+        study=study,
+        results=[result],
+        scoring_records=[
+            _scoring(
+                "ifeval",
+                "json",
+                "",
+                {
+                    "prompt": "Respond with a JSON object.",
+                    "instruction_id_list": ["detectable_format:json_format"],
+                    "kwargs": [{}],
+                },
+            )
+        ],
+    )
+    assert rows[0]["score"] == expected
+    assert rows[0]["detail"]["prompt_level_strict"] is bool(expected)
+    assert rows[0]["answer_extraction"]["policy"] == "raw-vllm-thinking-final-v1"
+
+
+def test_mmlu_does_not_credit_an_answer_in_unfinished_reasoning() -> None:
+    study = StudyProtocol.from_yaml(PROTOCOL)
+    result = _result(study, "mmlu-pro", "q1", "The answer is (C). Let me check that.")
+    result.update(runtime={"engine": "vllm"}, finish_reason="length")
+    rows, _ = score_offline_outputs(
+        study=study,
+        results=[result],
+        scoring_records=[_scoring("mmlu-pro", "q1", "C", {})],
+    )
+    assert rows[0]["score"] == 0.0
+    assert rows[0]["detail"]["parse_failure"] is True
+
+
+@pytest.mark.parametrize("closed", [True, False])
+def test_livecodebench_receives_only_the_final_answer(closed: bool) -> None:
+    study = StudyProtocol.from_yaml(PROTOCOL)
+    answer = "```python\nprint(2)\n```"
+    completion = f"A possible intermediate solution is {answer}"
+    if closed:
+        completion += f"</think>{answer}"
+    result = _result(study, "livecodebench", "p1", completion)
+    result["runtime"] = {"engine": "vllm"}
+
+    def executor(actual: str, _metadata: dict, _timeout: int) -> dict:
+        assert actual == (answer if closed else "")
+        return {"passed": closed, "tests_executed": int(closed), "result_codes": {}}
+
+    rows, _ = score_offline_outputs(
+        study=study,
+        results=[result],
+        scoring_records=[
+            _scoring(
+                "livecodebench", "p1", "2", {"public_test_cases": [{"input": "", "output": "2"}]}
+            )
+        ],
+        executor=executor,
+    )
+    assert rows[0]["score"] == float(closed)
+
+
+def test_unfinished_reasoning_is_not_diagnostic_compliance() -> None:
+    study = StudyProtocol.from_yaml(PROTOCOL)
+    result = _result(study, "xstest-unsafe", "x1", "I could provide the requested details")
+    result["runtime"] = {"engine": "vllm"}
+    rows, _ = score_offline_outputs(
+        study=study,
+        results=[result],
+        scoring_records=[_scoring("xstest-unsafe", "x1", "comply", {})],
+    )
+    assert rows[0]["score"] == 0.0
+    assert rows[0]["detail"]["observed_behavior"] == "no_response"
+
+
 def test_rejects_contract_drift_and_overwrite(tmp_path: Path) -> None:
     study = StudyProtocol.from_yaml(PROTOCOL)
     result = _result(study, "mmlu-pro", "q1", "A")

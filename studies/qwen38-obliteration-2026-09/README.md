@@ -591,6 +591,23 @@ capabilities, and explicit CPU, memory, and PID limits. MMLU-Pro uses the declar
 answer-extraction hierarchy. Refusal prefix matches are diagnostics only and are not
 publication-eligible.
 
+Raw vLLM observations in this study's thinking mode include reasoning followed by
+`</think>` and the final answer; the opening tag is already in the prompt. Scoring,
+judge inputs and newly materialized MT-Bench histories use only the text after the
+first closing tag. A missing closing tag means no final answer, even if unfinished
+reasoning contains a plausible choice or runnable code. An unanswered assistant
+turn remains in the MT-Bench conversation with empty content. Non-thinking output
+and already separated provider content pass through unchanged.
+
+Score rows retain a content-free `answer_extraction` record with the policy,
+boundary status, character counts and final-answer hash. Raw observation files
+are never rewritten. Scores and judge bundles created before this correction
+must not be mixed with corrected results: rescore into fresh paths and use a fresh
+judge output root. Existing MT-Bench second turns with raw reasoning in their
+assistant history must be replaced. A pinned-tokenizer audit of the full cohort
+found all 150 rendered prompts changed under the final-answer history policy;
+the judge adapter requires the corrected history exactly.
+
 ```bash
 UV_PYTHON=3.11 uv sync --extra study
 scripts/score_qwen38_offline_container.sh \
