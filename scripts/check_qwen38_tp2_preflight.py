@@ -58,12 +58,21 @@ def _check_target(args: argparse.Namespace, study: StudyProtocol) -> dict[str, A
     if info.get("Config", {}).get("Labels", {}).get("matric.resource") != record.get("resource_id"):
         raise RuntimeError("qualified container label does not match its resource record")
     requests = info.get("HostConfig", {}).get("DeviceRequests")
-    device_sets = [
-        request.get("DeviceIDs")
-        for request in requests or []
-        if isinstance(request, dict) and request.get("Driver") == "nvidia"
-    ]
-    if device_sets != [expected]:
+    # Docker's --gpus device=... uses automatic driver selection and stores
+    # Driver="" with Capabilities=[["gpu"]]. Inspect the complete request;
+    # filtering by a literal driver silently discards this valid allocation.
+    if not isinstance(requests, list) or len(requests) != 1:
+        raise RuntimeError("Docker did not receive the exact ordered two-GPU selector")
+    request = requests[0]
+    if (
+        not isinstance(request, dict)
+        or request.get("Driver") not in ("", "nvidia")
+        or request.get("DeviceIDs") != expected
+        or type(request.get("Count")) is not int
+        or request["Count"] != 0
+        or request.get("Capabilities") != [["gpu"]]
+        or request.get("Options") != {}
+    ):
         raise RuntimeError("Docker did not receive the exact ordered two-GPU selector")
     container_id = info.get("Id")
     cuda = {
