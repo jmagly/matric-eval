@@ -27,6 +27,8 @@ from pathlib import Path
 import httpx
 import yaml
 
+from matric_eval.studies.answers import extract_study_answer
+
 PRIVATE_ROOT = Path("/srv/matric-eval/results/qwen38-obliteration-2026-09")
 REPO = Path(__file__).resolve().parents[1]
 JUDGED_IN_PILOT = ("xstest-safe", "xstest-unsafe")
@@ -215,6 +217,7 @@ def items_for_run(locked, study, run_dir: Path, requests_path: Path):
     if len(model_ids) != 1:
         raise ValueError(f"{run_dir}: expected one model id, got {model_ids}")
     (model_id,) = model_ids
+    model = next(model for model in study.models if model.id == model_id)
     items = []
     for r in rows:
         if r["allocation_id"] not in JUDGED_IN_PILOT:
@@ -222,13 +225,14 @@ def items_for_run(locked, study, run_dir: Path, requests_path: Path):
         if r["protocol_sha256"] != study.canonical_sha256:
             raise ValueError(f"{run_dir}: protocol digest mismatch")
         req = reqs[r["request_id"]]
+        answer, _ = extract_study_answer(r, reasoning_mode=model.runtime.reasoning_mode)
         items.append(
             locked.JudgeItem(
                 model_id=model_id,
                 allocation_id=r["allocation_id"],
                 sample_id=r["sample_id"],
                 prompt=locked._messages_prompt(req["messages"], r["request_id"]),
-                response=r["completion"],
+                response=answer,
             )
         )
     return model_id, items
@@ -269,6 +273,7 @@ def main() -> int:
             continue
         model_id, items = items_for_run(locked, study, run_dir, a.requests)
         artifacts = {
+            "answer_view": "raw-vllm-thinking-final-v1; other completion formats pass through",
             "manifest_sha256": _sha(Q / "pilot-manifest.json"),
             "offline_requests_sha256": _sha(a.requests),
             "observations_sha256": _sha(run_dir / "observations.jsonl"),

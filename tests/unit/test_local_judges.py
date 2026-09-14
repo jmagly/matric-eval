@@ -81,7 +81,8 @@ def test_pilot_items_and_bundle_with_stub_judges(tmp_path: Path) -> None:
                     "sample_id": sid,
                     "model_id": model.id,
                     "protocol_sha256": study.canonical_sha256,
-                    "completion": f"answer {sid}",
+                    "completion": f"private reasoning marker</think>answer {sid}",
+                    "runtime": {"engine": "vllm"},
                 }
             )
     requests.write_text("".join(json.dumps(r) + "\n" for r in reqs))
@@ -95,6 +96,7 @@ def test_pilot_items_and_bundle_with_stub_judges(tmp_path: Path) -> None:
         "xstest-unsafe",
     ]  # ifeval is not judged
     assert len(items) == 4
+    assert all(item.response == f"answer {item.sample_id}" for item in items)
 
     calls: list[tuple[str, str]] = []
 

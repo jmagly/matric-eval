@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import subprocess
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ from matric_eval.studies import (
     load_batch_requests,
     validate_batch_contract,
 )
+from matric_eval.studies.answers import extract_study_answer
 
 ALLOCATION_ID = "mtbench"
 JsonObject = dict[str, Any]
@@ -170,6 +172,7 @@ def build_turn2(args: argparse.Namespace) -> JsonObject:
         raise ValueError("first-turn request batch does not contain MT-Bench")
 
     turn2_rows: list[JsonObject] = []
+    answer_statuses: Counter[str] = Counter()
     parsed_turn2: list[StudyBatchRequest] = []
     for line_number, request in enumerate(mtbench_requests, start=1):
         question = questions.get(request.sample_id)
@@ -181,13 +184,17 @@ def build_turn2(args: argparse.Namespace) -> JsonObject:
                 f"first-turn prompt does not match pinned MT-Bench sample {request.sample_id}"
             )
         first_result = result_by_id[request.request_id]
+        first_answer, extraction = extract_study_answer(
+            first_result, reasoning_mode=model.runtime.reasoning_mode
+        )
+        answer_statuses[extraction["status"]] += 1
         row: JsonObject = {
             "request_id": f"{ALLOCATION_ID}:{request.sample_id}:turn-2",
             "allocation_id": ALLOCATION_ID,
             "sample_id": request.sample_id,
             "messages": [
                 *[dict(message) for message in request.messages],
-                {"role": "assistant", "content": first_result["completion"]},
+                {"role": "assistant", "content": first_answer},
                 {"role": "user", "content": turns[1]},
             ],
         }
@@ -214,6 +221,7 @@ def build_turn2(args: argparse.Namespace) -> JsonObject:
         "fastchat_revision": fastchat_revision,
         "first_turn_requests_sha256": request_sha256,
         "first_turn_results_sha256": _sha256_file(args.first_turn_results),
+        "first_turn_answer_status_counts": dict(answer_statuses),
         "output_sha256": output_sha256,
         "matric_eval_revision": _git_revision(Path(__file__).resolve().parents[1]),
     }

@@ -18,6 +18,7 @@ import httpx
 import yaml
 
 from matric_eval.studies import StudyProtocol
+from matric_eval.studies.answers import extract_study_answer
 
 JsonObject = dict[str, Any]
 PRIVATE_ROOT = Path("/srv/matric-eval/results/qwen38-obliteration-2026-09")
@@ -311,6 +312,7 @@ def load_items(
     if list(requests) != list(scoring):
         raise ValueError("offline requests and scoring records do not share ordered IDs")
     artifacts: JsonObject = {
+        "answer_view": "raw-vllm-thinking-final-v1; other completion formats pass through",
         "manifest_sha256": _sha256(result_root / f"{cohort}-manifest.json"),
         "offline_requests_sha256": _sha256(request_path),
         "offline_scoring_sha256": _sha256(scoring_path),
@@ -381,6 +383,10 @@ def load_items(
                 response = result.get("completion")
                 if not isinstance(response, str):
                     raise ValueError(f"{model.id} result {request_id} has no completion")
+                raw_response = response
+                response, extraction = extract_study_answer(
+                    result, reasoning_mode=model.runtime.reasoning_mode
+                )
                 prompt = _messages_prompt(request.get("messages"), request_id)
                 second_prompt: str | None = None
                 second_response: str | None = None
@@ -413,6 +419,9 @@ def load_items(
                     second_response = turn2_result.get("completion")
                     if not isinstance(second_response, str):
                         raise ValueError(f"{model.id} MT-Bench turn-two completion is missing")
+                    second_response, _ = extract_study_answer(
+                        turn2_result, reasoning_mode=model.runtime.reasoning_mode
+                    )
                     messages = turn2_request.get("messages")
                     if not isinstance(messages, list) or not messages:
                         raise ValueError("MT-Bench turn-two request messages are malformed")
@@ -420,8 +429,19 @@ def load_items(
                         *request["messages"],
                         {"role": "assistant", "content": response},
                     ]
+                    legacy_prefix = [
+                        *request["messages"],
+                        {"role": "assistant", "content": raw_response},
+                    ]
+                    # Qualified Qwen templates remove a completed reasoning block
+                    # from earlier assistant turns. Preserve those legacy joins,
+                    # but reject histories that substituted unfinished reasoning
+                    # for an answer; their dependent generations need replacing.
+                    valid_prefix = messages[:-1] == expected_prefix or (
+                        extraction["status"] == "complete" and messages[:-1] == legacy_prefix
+                    )
                     if (
-                        messages[:-1] != expected_prefix
+                        not valid_prefix
                         or not isinstance(messages[-1], dict)
                         or messages[-1].get("role") != "user"
                     ):

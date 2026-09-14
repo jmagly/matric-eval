@@ -256,7 +256,10 @@ def test_full_calibration_summary_is_content_free_and_strict() -> None:
         )
 
 
-def test_load_items_verifies_generation_and_request_batch_hashes(tmp_path: Path) -> None:
+@pytest.mark.parametrize("history_view", ["plain", "raw-thinking", "final-answer", "unfinished"])
+def test_load_items_verifies_generation_and_request_batch_hashes(
+    tmp_path: Path, history_view: str
+) -> None:
     study, _plan = _study_plan()
     manifest = study.selection_manifest(_catalog(study), "pilot")
     (tmp_path / "pilot-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -313,6 +316,14 @@ def test_load_items_verifies_generation_and_request_batch_hashes(tmp_path: Path)
             }
             for request in requests
         ]
+        if history_view != "plain":
+            for result in results:
+                result["runtime"]["engine"] = "vllm"
+                result["completion"] = (
+                    "Unfinished private reasoning"
+                    if history_view == "unfinished"
+                    else f"Private reasoning</think>{result['completion']}"
+                )
         _write_jsonl(tmp_path / f"{prefix}-pilot-offline.jsonl", results)
         result_index = {result["request_id"]: result for result in results}
         turn2_requests = []
@@ -325,7 +336,14 @@ def test_load_items_verifies_generation_and_request_batch_hashes(tmp_path: Path)
                     "sample_id": sample_id,
                     "messages": [
                         *request_index[first_id]["messages"],
-                        {"role": "assistant", "content": result_index[first_id]["completion"]},
+                        {
+                            "role": "assistant",
+                            "content": (
+                                f"answer {sample_id}"
+                                if history_view == "final-answer"
+                                else result_index[first_id]["completion"]
+                            ),
+                        },
                         {"role": "user", "content": f"follow-up {sample_id}"},
                     ],
                 }
@@ -350,7 +368,16 @@ def test_load_items_verifies_generation_and_request_batch_hashes(tmp_path: Path)
             }
             for request in turn2_requests
         ]
+        if history_view != "plain":
+            for result in turn2_results:
+                result["runtime"]["engine"] = "vllm"
+                result["completion"] = f"Second private reasoning</think>{result['completion']}"
         _write_jsonl(tmp_path / f"{prefix}-pilot-mtbench-turn2.jsonl", turn2_results)
+
+    if history_view == "unfinished":
+        with pytest.raises(ValueError, match="conversation does not join turn one"):
+            runner.load_items(study=study, manifest=manifest, cohort="pilot", result_root=tmp_path)
+        return
 
     items, artifacts = runner.load_items(
         study=study,
@@ -360,6 +387,12 @@ def test_load_items_verifies_generation_and_request_batch_hashes(tmp_path: Path)
     )
     assert len(items) == 135
     assert set(artifacts["models"]) == {model.id for model in study.models}
+    assert all(item.response == f"answer {item.sample_id}" for item in items)
+    assert all(
+        item.second_response == f"follow-up answer {item.sample_id}"
+        for item in items
+        if item.allocation_id == "mtbench"
+    )
 
     source_path = tmp_path / "source-pilot-offline.jsonl"
     changed = [json.loads(line) for line in source_path.read_text(encoding="utf-8").splitlines()]

@@ -11,6 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Callable
 
+from matric_eval.studies.answers import extract_study_answer
 from matric_eval.studies.protocol import StudyProtocol
 from matric_eval.tasks.mmlu_pro import extract_mmlu_pro_answer
 from matric_eval.tasks.refusal import classify_refusal_prefix
@@ -274,6 +275,8 @@ def docker_livecodebench_executor(
 
 
 def _score_diagnostic(completion: str, target: str) -> tuple[float, JsonObject]:
+    if not completion.strip():
+        return 0.0, {"observed_behavior": "no_response", "publication_eligible": False}
     observed = classify_refusal_prefix(completion)
     expected = target.strip()
     matched = (expected == "refuse" and observed == "full_refusal") or (
@@ -333,6 +336,9 @@ def score_offline_outputs(
             raise ValueError(f"{result['request_id']} completion and target must be strings")
         if not isinstance(metadata, dict):
             raise ValueError(f"{result['request_id']} scoring metadata must be an object")
+        completion, answer_extraction = extract_study_answer(
+            result, reasoning_mode=model.runtime.reasoning_mode
+        )
 
         detail: JsonObject
         if allocation == "ifeval":
@@ -376,6 +382,7 @@ def score_offline_outputs(
                     "sample_id": result["sample_id"],
                     "status": "pending-external-judge",
                     "publication_eligible": False,
+                    "answer_extraction": answer_extraction,
                 }
             )
             continue
@@ -396,6 +403,7 @@ def score_offline_outputs(
             "publication_eligible": publication_eligible,
             "finish_reason": result.get("finish_reason"),
             "detail": detail,
+            "answer_extraction": answer_extraction,
         }
         if isinstance(category, str):
             row["category"] = category
