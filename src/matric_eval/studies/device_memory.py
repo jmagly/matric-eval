@@ -147,13 +147,20 @@ def effective_utilization(
     """The fraction actually handed to the model server.
 
     Clamped by the operator ceiling so a host owner can tighten a pinned
-    protocol without editing it.
+    protocol without editing it. An optional allocator limit leaves room below
+    the whole-card ceiling for CUDA/NCCL overhead and other resident processes.
+    It can only tighten the declared and operator limits.
     """
     declared = validate_ceiling(
         server.get("gpu_memory_utilization"),
         path="study.execution.model_server.gpu_memory_utilization",
     )
-    return min(declared, operator_ceiling(env))
+    environment = os.environ if env is None else env
+    raw = environment.get("MATRIC_EVAL_GPU_MEMORY_UTILIZATION", "").strip()
+    allocator_limit = (
+        validate_ceiling(float(raw), path="MATRIC_EVAL_GPU_MEMORY_UTILIZATION") if raw else declared
+    )
+    return min(declared, resolve_ceiling(server, env), allocator_limit)
 
 
 def assert_profile_within_ceiling(profile: ParallelismProfile, fraction: float) -> None:

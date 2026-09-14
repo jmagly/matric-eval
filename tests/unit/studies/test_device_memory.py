@@ -384,3 +384,42 @@ def test_absent_foreign_map_is_not_an_intrusion():
 def test_malformed_foreign_map_is_refused():
     with pytest.raises(device_memory.DeviceMemoryCeilingError, match="malformed"):
         device_memory.foreign_intrusions({"foreign_gpu_processes": ["nope"]}, ["GPU-a"], {})
+
+
+@pytest.mark.parametrize("allocator", ["0.87", " 0.87 "])
+def test_allocator_headroom_is_separate_from_whole_card_ceiling(allocator):
+    server = {"gpu_memory_utilization": 0.9}
+    env = {
+        "MATRIC_EVAL_DEVICE_MEMORY_CEILING": "0.9",
+        "MATRIC_EVAL_GPU_MEMORY_UTILIZATION": allocator,
+    }
+    assert effective_utilization(server, env) == 0.87
+    assert resolve_ceiling(server, env) == 0.9
+    assert_within_ceiling(
+        [DeviceObservation("GPU-test", 81920, 71923)], resolve_ceiling(server, env), stage="ready"
+    )
+
+
+@pytest.mark.parametrize("raw", ["nan", "inf", "bad", "0.49", "1.1"])
+def test_invalid_allocator_override_is_rejected(raw):
+    with pytest.raises(ValueError):
+        effective_utilization(
+            {"gpu_memory_utilization": 0.9}, {"MATRIC_EVAL_GPU_MEMORY_UTILIZATION": raw}
+        )
+
+
+def test_allocator_override_cannot_loosen_any_ceiling():
+    server = {"gpu_memory_utilization": 0.9, "max_device_memory_fraction": 0.8}
+    env = {
+        "MATRIC_EVAL_DEVICE_MEMORY_CEILING": "0.85",
+        "MATRIC_EVAL_GPU_MEMORY_UTILIZATION": "0.95",
+    }
+    assert effective_utilization(server, env) == 0.8
+    assert effective_utilization({"gpu_memory_utilization": 0.7}, env) == 0.7
+
+
+def test_server_wrapper_forwards_separate_allocator_limit():
+    body = Path("scripts/serve_qwen38_container.sh").read_text()
+    assert (
+        '--env MATRIC_EVAL_GPU_MEMORY_UTILIZATION="${MATRIC_EVAL_GPU_MEMORY_UTILIZATION:-}"' in body
+    )
