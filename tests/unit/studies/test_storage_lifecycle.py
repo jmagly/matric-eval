@@ -244,3 +244,38 @@ def test_private_client_mount_view_is_not_a_daemon_storage_bound(fixture, monkey
     )
     with pytest.raises(StorageBlocker, match="mount views differ"):
         docker_control_contract(command, config, docker)
+
+
+@pytest.mark.parametrize("gpus", [(GPU_A,), (GPU_B, GPU_A)])
+def test_actual_wrapper_selector_passes_storage_admission(fixture, gpus):
+    from matric_eval.studies import StudyProtocol
+    from matric_eval.studies.gpu import A100_TP2_PROFILE
+    from matric_eval.studies.wrapper import resolve_wrapper_gpu_contract
+
+    protocol = (
+        Path(__file__).resolve().parents[3] / "studies/qwen38-obliteration-2026-09/protocol.yaml"
+    )
+    study = StudyProtocol.from_yaml(protocol)
+    if len(gpus) == 2:
+        study.raw["study"]["execution"]["model_server"]["parallelism_profile"] = A100_TP2_PROFILE.id
+    contract = resolve_wrapper_gpu_contract(study, gpus)
+    command, config, docker = fixture
+    command[command.index("--gpus") + 1] = contract.docker_selector
+    result = docker_control_contract(command, config, docker, gpu_uuids=gpus)
+    assert result["image"].startswith("image@sha256:")
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [
+        f"device={GPU_A},{GPU_B}",
+        f'"device={GPU_B},{GPU_A}"',
+        f'"device={GPU_A},{GPU_B}",count=2',
+        "all",
+    ],
+)
+def test_tp2_storage_rejects_malformed_widened_or_reordered_selector(fixture, selector):
+    command, config, docker = fixture
+    command[command.index("--gpus") + 1] = selector
+    with pytest.raises(StorageBlocker, match="ordered lifecycle allocation"):
+        docker_control_contract(command, config, docker, gpu_uuids=(GPU_A, GPU_B))

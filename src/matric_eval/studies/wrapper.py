@@ -11,6 +11,7 @@ from typing import Sequence
 from matric_eval.studies.gpu import (
     GpuAllocation,
     GpuExecutionBinding,
+    docker_gpu_selector,
     registered_parallelism_profile,
 )
 from matric_eval.studies.protocol import StudyProtocol
@@ -24,10 +25,7 @@ class WrapperGpuContract:
 
     @property
     def docker_selector(self) -> str:
-        selector = "device=" + ",".join(self.binding.allocation.gpu_uuids)
-        # Docker parses --gpus as CSV after shell/argv processing. The whole
-        # device field must stay together when it contains multiple UUIDs.
-        return f'"{selector}"' if len(self.binding.allocation.gpu_uuids) > 1 else selector
+        return docker_gpu_selector(self.binding.allocation.gpu_uuids)
 
     @property
     def lifecycle_arguments(self) -> tuple[str, ...]:
