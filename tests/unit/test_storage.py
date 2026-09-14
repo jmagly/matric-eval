@@ -513,3 +513,78 @@ def test_nested_writer_mount_refused_before_admission_and_after_change(tmp_path,
         run.check("model-loading")
     monkeypatch.setattr(Path, "read_text", original)
     run.release()
+
+
+@pytest.mark.parametrize("backing_only", [False, True])
+def test_usage_tolerates_removed_descendant_directory(tmp_path, monkeypatch, backing_only):
+    import matric_eval.storage as storage
+
+    victim = tmp_path / "compiler-tmp"
+    victim.mkdir()
+    keep = tmp_path / "cache-entry"
+    keep.write_bytes(b"x" * 4096)
+    original = storage.os.walk
+
+    def racing_walk(*args, **kwargs):
+        for row in original(*args, **kwargs):
+            if Path(row[0]) == tmp_path:
+                victim.rmdir()
+            yield row
+
+    monkeypatch.setattr(storage.os, "walk", racing_walk)
+    assert storage.usage(tmp_path, backing_device_only=backing_only) == (
+        (tmp_path.stat().st_blocks + keep.stat().st_blocks) * 512,
+        2,
+    )
+
+
+def test_usage_tolerates_file_removed_between_listing_and_stat(tmp_path, monkeypatch):
+    from matric_eval.storage import usage
+
+    victim = tmp_path / "compiler-tmp"
+    victim.write_bytes(b"x" * 4096)
+    original = Path.lstat
+
+    def racing_stat(path, *args, **kwargs):
+        if path == victim:
+            victim.unlink()
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "lstat", racing_stat)
+    assert usage(tmp_path) == (tmp_path.stat().st_blocks * 512, 1)
+
+
+def test_usage_does_not_ignore_permission_errors(tmp_path, monkeypatch):
+    from matric_eval.storage import usage
+
+    victim = tmp_path / "protected"
+    victim.write_bytes(b"x")
+    original = Path.lstat
+
+    def denied(path, *args, **kwargs):
+        if path == victim:
+            raise PermissionError(13, "denied", str(path))
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "lstat", denied)
+    with pytest.raises(StorageBlocker, match="storage_io"):
+        usage(tmp_path)
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_usage_rejects_missing_or_replaced_allocation_root(tmp_path, monkeypatch, replace):
+    import matric_eval.storage as storage
+
+    root = tmp_path / "allocation"
+    root.mkdir()
+    original = storage.os.walk
+
+    def racing_walk(*args, **kwargs):
+        yield from original(*args, **kwargs)
+        root.rename(tmp_path / "previous")
+        if replace:
+            root.mkdir()
+
+    monkeypatch.setattr(storage.os, "walk", racing_walk)
+    with pytest.raises(StorageBlocker, match="storage_io"):
+        storage.usage(root)

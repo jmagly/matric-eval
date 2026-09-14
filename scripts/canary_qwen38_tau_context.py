@@ -48,6 +48,7 @@ SOURCE_PATHS = (
 
 class _CanaryServer(ThreadingHTTPServer):
     requests_seen: int = 0
+    enable_thinking: bool = False
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -56,7 +57,12 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802 - stdlib handler API
         length = int(self.headers.get("content-length", "0"))
         request = json.loads(self.rfile.read(length))
-        if self.path != "/v1/chat/completions" or request.get("max_tokens") != 8192:
+        if (
+            self.path != "/v1/chat/completions"
+            or request.get("max_tokens") != 8192
+            or request.get("chat_template_kwargs", {}).get("enable_thinking")
+            is not self.server.enable_thinking
+        ):
             self.send_error(400)
             return
         self.server.requests_seen += 1
@@ -126,6 +132,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--patch-manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--simulator-patch-manifest", type=Path, default=DEFAULT_SIMULATOR_MANIFEST)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--thinking-mode", choices=("on", "off"), default="off")
     return parser
 
 
@@ -214,6 +221,7 @@ def _run_canary(args: argparse.Namespace) -> dict[str, Any]:
         chat_template_path=args.chat_template,
         expected_template_sha256=expected_template,
         expected_transformers_version=contract.transformers_version,
+        enable_thinking=args.thinking_mode == "on",
     )
 
     from tau2.data_model.message import SystemMessage, UserMessage
@@ -229,6 +237,7 @@ def _run_canary(args: argparse.Namespace) -> dict[str, Any]:
     accepted_content = _fit_content(count_tokens, tools_schema, 24544)
     rejected_content = _fit_content(count_tokens, tools_schema, 24545)
     server = _CanaryServer(("127.0.0.1", 0), _Handler)
+    server.enable_thinking = args.thinking_mode == "on"
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     target_model = "hosted_vllm/qwen38-context-canary"
@@ -253,6 +262,7 @@ def _run_canary(args: argparse.Namespace) -> dict[str, Any]:
                 api_key="EMPTY",
                 max_tokens=8192,
                 num_retries=0,
+                extra_body={"chat_template_kwargs": {"enable_thinking": server.enable_thinking}},
             )
         accepted_observation = guard.observations[-1]
         if (
@@ -283,6 +293,9 @@ def _run_canary(args: argparse.Namespace) -> dict[str, Any]:
                     api_key="EMPTY",
                     max_tokens=8192,
                     num_retries=0,
+                    extra_body={
+                        "chat_template_kwargs": {"enable_thinking": server.enable_thinking}
+                    },
                 )
 
         try:
@@ -315,6 +328,7 @@ def _run_canary(args: argparse.Namespace) -> dict[str, Any]:
         },
         "tokenizer": tokenizer_evidence,
         "boundary_assertions": {
+            "request_thinking_mode_verified": True,
             "accepted_input_tokens": accepted_observation["input_tokens"],
             "accepted_output_tokens": accepted_observation["output_tokens"],
             "accepted_safety_margin_tokens": accepted_observation["safety_margin_tokens"],

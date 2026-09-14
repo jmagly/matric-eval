@@ -423,12 +423,15 @@ def _load_target_counter(
         or _server_argument(arguments, "--tool-call-parser") != "qwen3_coder"
     ):
         raise ValueError("server receipt uses the wrong tool/reasoning parser")
+    if runtime.get("reasoning_mode") not in ("on", "off"):
+        raise ValueError("target reasoning mode must be on or off")
     return load_attested_tokenizer(
         model_path=model_path,
         chat_template_path=chat_template,
         expected_template_sha256=str(server_receipt["chat_template_sha256"]),
         expected_transformers_version=transformers_version,
         tokenizer_factory=tokenizer_factory,
+        enable_thinking=runtime["reasoning_mode"] == "on",
     )
 
 
