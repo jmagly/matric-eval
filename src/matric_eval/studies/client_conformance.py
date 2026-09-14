@@ -485,7 +485,43 @@ def qualify_embedding(
     admission_protocol: str = "reject_wait_yield_resume",
     profile: ClientProfile | None = None,
 ) -> dict[str, Any]:
+    """Exercise the same embedding boundary used by the amended Tau runner."""
+    return invoke_embedding(
+        model=model,
+        api_base=api_base,
+        expected_digest=expected_digest,
+        observed_digest=observed_digest,
+        dimensions=dimensions,
+        request_id=request_id,
+        client_version=client_version,
+        timeout=timeout,
+        broker_identity=broker_identity,
+        broker_revision=broker_revision,
+        admission_protocol=admission_protocol,
+        profile=profile,
+        texts=["transport fixture"],
+    )[1]
+
+
+def invoke_embedding(
+    *,
+    texts: list[str],
+    model: str,
+    api_base: str,
+    expected_digest: str,
+    observed_digest: str,
+    dimensions: int,
+    request_id: str,
+    client_version: str,
+    timeout: float = 30.0,
+    broker_identity: str,
+    broker_revision: str,
+    admission_protocol: str = "reject_wait_yield_resume",
+    profile: ClientProfile | None = None,
+) -> tuple[list[list[float]], dict[str, Any]]:
     """Exercise LiteLLM embedding serialization; digest comes from scoped broker evidence."""
+    if not texts or any(not isinstance(text, str) or not text.strip() for text in texts):
+        raise ConformanceError("embedding_input_invalid")
     if not model.startswith("ollama/"):
         raise ConformanceError("unsupported_embedding_route")
     if importlib.metadata.version("litellm") != client_version:
@@ -539,13 +575,16 @@ def qualify_embedding(
         ):
             response = embedding(
                 model=model,
-                input=["transport fixture"],
+                input=texts,
                 api_base=api_base,
                 timeout=timeout,
                 num_retries=0,
                 headers=arguments["headers"],
             )
-            vector = response.data[0]["embedding"]
+            rows = sorted(response.data, key=lambda item: item["index"])
+            if [item["index"] for item in rows] != list(range(len(texts))):
+                raise ConformanceError("embedding_response_cardinality_invalid")
+            vectors = [item["embedding"] for item in rows]
     except Exception as exc:
         failure = ConformanceError("embedding_transport_or_output_failure_no_replay")
         failure.broker_evidence = dict(evidence)
@@ -566,12 +605,13 @@ def qualify_embedding(
             if metadata_before is not None
             else None
         )
-        measured = validate_embedding(
-            vector,
-            dimensions=dimensions,
-            expected_digest=expected_digest,
-            observed_digest=observed_digest,
-        )
+        for vector in vectors:
+            measured = validate_embedding(
+                vector,
+                dimensions=dimensions,
+                expected_digest=expected_digest,
+                observed_digest=observed_digest,
+            )
         if normalize_model(str(getattr(response, "model", ""))) != normalize_model(model):
             raise ConformanceError("response_model_mismatch")
     except ConformanceError as exc:
@@ -583,7 +623,7 @@ def qualify_embedding(
         "operation": "embedding",
         "model": model,
     }
-    return {
+    return vectors, {
         "schema": SCHEMA,
         "request_id": request_id,
         "client_version": client_version,

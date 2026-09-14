@@ -842,3 +842,45 @@ def test_official_harness_code_change_rejected_before_dispatch(tmp_path):
     with pytest.raises(ConformanceError, match="official_harness_identity_changed"):
         with scoped_auxiliary_client(module, p, tmp_path / "receipts", seed=17):
             pytest.fail("must not enter changed harness")
+
+
+@pytest.mark.parametrize("indices", [[1, 0], [0], [0, 0]])
+def test_embedding_batch_requires_exact_response_indices(monkeypatch, indices):
+    import importlib.metadata
+    from types import SimpleNamespace
+
+    litellm = pytest.importorskip("litellm")
+
+    from matric_eval.studies.client_conformance import invoke_embedding
+
+    observed = []
+
+    def embedding(**kwargs):
+        observed.append(kwargs)
+        return SimpleNamespace(
+            model="fixture", data=[{"index": i, "embedding": [float(i), 1.0]} for i in indices]
+        )
+
+    monkeypatch.setattr(litellm, "embedding", embedding)
+    args = dict(
+        model="ollama/fixture",
+        texts=["first", "second"],
+        api_base="http://127.0.0.1:12345",
+        expected_digest="digest",
+        observed_digest="digest",
+        dimensions=2,
+        request_id="batch-test",
+        client_version=importlib.metadata.version("litellm"),
+        broker_identity="fixture",
+        broker_revision="fixture",
+    )
+    if indices == [1, 0]:
+        vectors, receipt = invoke_embedding(**args)
+        assert vectors == [[0.0, 1.0], [1.0, 1.0]]
+        assert "first" not in json.dumps(receipt)
+    else:
+        with pytest.raises(ConformanceError, match="cardinality"):
+            invoke_embedding(**args)
+    assert len(observed) == 1
+    assert observed[0]["input"] == ["first", "second"]
+    assert observed[0]["num_retries"] == 0

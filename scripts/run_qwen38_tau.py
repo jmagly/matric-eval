@@ -553,6 +553,24 @@ def run_tau(args: argparse.Namespace) -> JsonObject:
             raise ValueError("external models must match the declared auxiliary amendment")
         if auxiliary_profile.target_model not in target_names:
             raise ValueError("auxiliary amendment target identity does not match this run")
+    embedding_profile = None
+    embedding_amendment = None
+    if getattr(args, "embedding_client_profile", None) or getattr(
+        args, "embedding_amendment", None
+    ):
+        from matric_eval.studies.tau_embeddings import load_embedding_amendment
+
+        if not args.embedding_client_profile or not args.embedding_amendment or local_amendment:
+            raise ValueError(
+                "explicit embedding profile and amendment required outside legacy local mode"
+            )
+        embedding_profile, embedding_amendment = load_embedding_amendment(
+            args.embedding_client_profile,
+            args.embedding_amendment,
+            study_id=str(study["id"]),
+            protocol_sha256=_sha256_file(args.protocol),
+            target_model=args.model_id,
+        )
     expected_external = (
         local_amendment["simulator_model"]
         if local_amendment
@@ -711,8 +729,21 @@ def run_tau(args: argparse.Namespace) -> JsonObject:
                 auxiliary_scope = scoped_auxiliary_client(
                     tau_llm, auxiliary_profile, args.result_dir / "auxiliary-client", seed=seed
                 )
+            embedding_scope: AbstractContextManager[None] = nullcontext()
+            if embedding_profile is not None and domain == "banking_knowledge":
+                import tau2.knowledge.embedders.openai_embedder as embedding_module
+
+                from matric_eval.studies.tau_embeddings import scoped_banking_embeddings
+
+                embedding_scope = scoped_banking_embeddings(
+                    embedding_module,
+                    embedding_profile,
+                    embedding_amendment,
+                    args.result_dir / "embedding-client",
+                )
             with (
                 auxiliary_scope,
+                embedding_scope,
                 scoped_llm_request_guard(target_guard),
                 scoped_simulation_runtime_evidence() as runtime_evidence,
             ):
@@ -866,6 +897,7 @@ def run_tau(args: argparse.Namespace) -> JsonObject:
         "sampler": sampler,
         "user_simulator": {"model": args.user_model, "arguments": external_args},
         "auxiliary_amendment": auxiliary_amendment,
+        "embedding_amendment": embedding_amendment,
         "nl_assertion_evaluator": {
             "model": args.nl_evaluator_model,
             "arguments": {**external_args, "seed": "per-task-generation-seed"},
@@ -908,6 +940,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--external-llm-args", type=Path)
     parser.add_argument("--auxiliary-client-profile", type=Path)
     parser.add_argument("--auxiliary-amendment", type=Path)
+    parser.add_argument("--embedding-client-profile", type=Path)
+    parser.add_argument("--embedding-amendment", type=Path)
     parser.add_argument("--local-simulator", action="store_true")
     parser.add_argument(
         "--diagnostic-id",
