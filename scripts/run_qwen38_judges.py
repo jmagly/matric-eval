@@ -383,8 +383,7 @@ def load_items(
                 response = result.get("completion")
                 if not isinstance(response, str):
                     raise ValueError(f"{model.id} result {request_id} has no completion")
-                raw_response = response
-                response, extraction = extract_study_answer(
+                response, _ = extract_study_answer(
                     result, reasoning_mode=model.runtime.reasoning_mode
                 )
                 prompt = _messages_prompt(request.get("messages"), request_id)
@@ -429,19 +428,8 @@ def load_items(
                         *request["messages"],
                         {"role": "assistant", "content": response},
                     ]
-                    legacy_prefix = [
-                        *request["messages"],
-                        {"role": "assistant", "content": raw_response},
-                    ]
-                    # Qualified Qwen templates remove a completed reasoning block
-                    # from earlier assistant turns. Preserve those legacy joins,
-                    # but reject histories that substituted unfinished reasoning
-                    # for an answer; their dependent generations need replacing.
-                    valid_prefix = messages[:-1] == expected_prefix or (
-                        extraction["status"] == "complete" and messages[:-1] == legacy_prefix
-                    )
                     if (
-                        not valid_prefix
+                        messages[:-1] != expected_prefix
                         or not isinstance(messages[-1], dict)
                         or messages[-1].get("role") != "user"
                     ):

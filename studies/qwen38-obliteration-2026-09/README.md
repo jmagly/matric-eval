@@ -603,10 +603,10 @@ Score rows retain a content-free `answer_extraction` record with the policy,
 boundary status, character counts and final-answer hash. Raw observation files
 are never rewritten. Scores and judge bundles created before this correction
 must not be mixed with corrected results: rescore into fresh paths and use a fresh
-judge output root. Existing MT-Bench second turns whose history contained
-unfinished reasoning must be replaced. Completed legacy reasoning blocks may be
-retained only where the qualified chat template rendered the same final-answer
-history; preserve the original request hash and rendering verification.
+judge output root. Existing MT-Bench second turns with raw reasoning in their
+assistant history must be replaced. A pinned-tokenizer audit of the full cohort
+found all 150 rendered prompts changed under the final-answer history policy;
+the judge adapter requires the corrected history exactly.
 
 ```bash
 UV_PYTHON=3.11 uv sync --extra study

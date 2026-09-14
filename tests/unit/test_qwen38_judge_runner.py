@@ -374,7 +374,7 @@ def test_load_items_verifies_generation_and_request_batch_hashes(
                 result["completion"] = f"Second private reasoning</think>{result['completion']}"
         _write_jsonl(tmp_path / f"{prefix}-pilot-mtbench-turn2.jsonl", turn2_results)
 
-    if history_view == "unfinished":
+    if history_view in {"unfinished", "raw-thinking"}:
         with pytest.raises(ValueError, match="conversation does not join turn one"):
             runner.load_items(study=study, manifest=manifest, cohort="pilot", result_root=tmp_path)
         return
