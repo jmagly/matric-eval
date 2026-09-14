@@ -1020,3 +1020,26 @@ a zero model score. Official per-test timeouts remain six seconds. Score after
 checkpoint loading and generation finish, repeat to fresh paths, and require
 byte-identical score files. Preserve differing passes as superseded evidence;
 do not select favorable per-case results.
+
+### Separate local banking-embedding amendment
+
+A local Tau user/NL client profile does not configure banking dense retrieval.
+For an explicitly amended local run, pass both `--embedding-client-profile` and
+`--embedding-amendment` to `run_qwen38_tau.py`. The embedding profile uses the
+public native broker and its bounded body-free admission contract. It must bind
+the current target, broker identity and local embedding model digest. Qualify the
+same profile with `qualify_embedding` before task execution.
+
+The amendment has schema `matric-eval.embedding-amendment/1`, the study ID,
+**protocol file** SHA-256, client profile fingerprint, `dimensions`, the SHA-256
+of the actual Tau `openai_embedder.py` module, roles
+`["banking_dense_retrieval"]`, and comparability `separate-amendment-lane`.
+The runner temporarily adapts that exact embedder only during banking tasks,
+restores its methods on every exit, and separates cached vectors by amendment
+identity. Each batch uses the qualified native transport with zero library
+retries and validates response cardinality, ordering, dimensions and finite
+values. Content-free call receipts are retained beneath `embedding-client`;
+source documents and vectors are not copied into those receipts. The run receipt
+includes the embedding amendment, which is separate from the user/NL amendment.
+This changes retrieval behavior and is not comparable to default hosted-embedding
+leaderboard runs. The legacy pilot-only local simulator flag remains separate.
