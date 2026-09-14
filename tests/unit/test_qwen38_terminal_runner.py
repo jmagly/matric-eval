@@ -87,6 +87,7 @@ def test_agent_and_job_config_carry_full_sampler() -> None:
         sampler,
         123,
         32768,
+        reasoning_mode="on",
         llm_response_timeout_seconds=30.0,
         max_turns=20,
     )
@@ -109,7 +110,7 @@ def test_agent_and_job_config_carry_full_sampler() -> None:
             "top_k": 20,
             "min_p": 0.0,
             "repetition_penalty": 1.0,
-            "chat_template_kwargs": {"enable_thinking": False},
+            "chat_template_kwargs": {"enable_thinking": True},
         },
     }
     assert kwargs["llm_kwargs"] == {
@@ -156,6 +157,7 @@ def test_context_budget_accepts_32768_and_rejects_32769() -> None:
             {"max_tokens": 8192},
             123,
             8224,
+            reasoning_mode="on",
             llm_response_timeout_seconds=30.0,
             max_turns=20,
         )
@@ -306,7 +308,7 @@ def test_receipt_records_requested_budget_and_thinking_without_effective_claim(
     kwargs = captured[0]["agents"][0]["kwargs"]
     assert kwargs["model_info"]["max_input_tokens"] == 24544
     assert kwargs["llm_call_kwargs"]["extra_body"]["chat_template_kwargs"] == {
-        "enable_thinking": False
+        "enable_thinking": True
     }
     execution = receipt["execution"]
     assert receipt["schema"] == "matric-eval.qwen38-terminal-runtime-receipt/2"
@@ -346,7 +348,7 @@ def test_receipt_records_requested_budget_and_thinking_without_effective_claim(
         execution["context_budget_enforcement"]
         == "harbor-model-info-input-limit-requested-unverified"
     )
-    assert execution["target_thinking_mode_requested"] == "disabled"
+    assert execution["target_thinking_mode_requested"] == "enabled"
     assert execution["llm_transport_retries"] == 0
     assert execution["terminal_recovery_max_attempts"] == 1
     assert "target_thinking_mode" not in execution
@@ -759,3 +761,31 @@ def test_private_tree_is_sealed_and_rejects_links(tmp_path: Path) -> None:
     (root / "link").symlink_to(artifact)
     with pytest.raises(RuntimeError, match="symbolic link"):
         terminal_runner._seal_private_tree(root)
+
+
+@pytest.mark.parametrize("mode,expected", [("on", True), ("off", False)])
+def test_target_thinking_follows_protocol(mode: str, expected: bool) -> None:
+    protocol = StudyProtocol.from_yaml(PROTOCOL)
+    _, model, sampler = terminal_runner._load_protocol(PROTOCOL, protocol.models[0].id)
+    args = terminal_runner._agent_kwargs(
+        "http://127.0.0.1:18080/v1",
+        sampler,
+        123,
+        model["runtime"]["context_limit"],
+        reasoning_mode=mode,
+        llm_response_timeout_seconds=120,
+        max_turns=100,
+    )
+    assert (
+        args["llm_call_kwargs"]["extra_body"]["chat_template_kwargs"]["enable_thinking"] is expected
+    )
+    with pytest.raises(ValueError, match="reasoning mode"):
+        terminal_runner._agent_kwargs(
+            "http://127.0.0.1:18080/v1",
+            sampler,
+            123,
+            32768,
+            reasoning_mode="unknown",
+            llm_response_timeout_seconds=120,
+            max_turns=100,
+        )

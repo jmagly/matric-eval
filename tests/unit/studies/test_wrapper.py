@@ -1,3 +1,4 @@
+import csv
 import json
 import subprocess
 import sys
@@ -56,7 +57,7 @@ def test_tp2_wrapper_contract_preserves_rank_order_in_every_projection() -> None
         parallelism_profile=A100_TP2_PROFILE.id,
     )
 
-    assert contract.docker_selector == f"device={GPU_B},{GPU_A}"
+    assert next(csv.reader([contract.docker_selector])) == [f"device={GPU_B},{GPU_A}"]
     assert contract.lifecycle_arguments == (
         "--memory-mib",
         TP2_LEASE_MIB,

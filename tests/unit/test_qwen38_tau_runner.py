@@ -102,7 +102,9 @@ def test_sampler_and_external_args_are_sealed(tmp_path: Path) -> None:
         "repetition_penalty": 1.0,
         "max_tokens": 8192,
     }
-    agent_args = tau_runner._agent_args("http://127.0.0.1:18080/v1", sampler, 32768)
+    agent_args = tau_runner._agent_args(
+        "http://127.0.0.1:18080/v1", sampler, 32768, reasoning_mode="on"
+    )
     assert agent_args == {
         "api_base": "http://127.0.0.1:18080/v1",
         "api_key": "EMPTY",
@@ -115,7 +117,7 @@ def test_sampler_and_external_args_are_sealed(tmp_path: Path) -> None:
             "top_k": 20,
             "min_p": 0.0,
             "repetition_penalty": 1.0,
-            "chat_template_kwargs": {"enable_thinking": False},
+            "chat_template_kwargs": {"enable_thinking": True},
         },
     }
     budget = tau_runner._context_budget(32768, agent_args["max_tokens"])
@@ -159,7 +161,9 @@ def test_context_budget_accepts_32768_and_rejects_32769() -> None:
     with pytest.raises(ValueError, match="positive integer"):
         tau_runner._context_budget(8224, 8192)
     with pytest.raises(ValueError, match="positive integer"):
-        tau_runner._agent_args("http://127.0.0.1:18080/v1", {"max_tokens": 8192}, 8224)
+        tau_runner._agent_args(
+            "http://127.0.0.1:18080/v1", {"max_tokens": 8192}, 8224, reasoning_mode="on"
+        )
     with pytest.raises(ValueError, match="positive integer"):
         tau_runner._context_budget(32768, True)
     with pytest.raises(ValueError, match="at least 32 tokens"):
@@ -603,13 +607,13 @@ def test_receipt_distinguishes_requested_context_and_thinking_from_effective_beh
     assert "metadata" not in captured[0].llm_args_agent
     assert captured[0].llm_args_agent["num_retries"] == 0
     assert captured[0].llm_args_agent["extra_body"]["chat_template_kwargs"] == {
-        "enable_thinking": False
+        "enable_thinking": True
     }
     execution = receipt["execution"]
     assert execution["context_budget"] == tau_runner._context_budget(32768, 8192)
     assert execution["context_budget_enforcement"] == "exact-serialized-target-pre-http"
     assert execution["target_transport_retries"] == 0
-    assert execution["target_thinking_mode_requested"] == "disabled"
+    assert execution["target_thinking_mode_requested"] == "enabled"
     assert "target_thinking_mode" not in execution
     assert json.loads(args.receipt.read_text())["execution"] == execution
     record = receipt["scored_results"][0]
@@ -693,3 +697,17 @@ def test_diagnostic_subset_preserves_manifest_order_and_is_not_official() -> Non
         tau_runner._select_diagnostic_ids(cohort, ["retail:missing"])
     with pytest.raises(ValueError, match="unique"):
         tau_runner._select_diagnostic_ids(cohort, ["retail:43", "retail:43"])
+
+
+@pytest.mark.parametrize("mode,expected", [("on", True), ("off", False)])
+def test_target_thinking_follows_protocol(mode: str, expected: bool) -> None:
+    protocol = StudyProtocol.from_yaml(PROTOCOL)
+    _, model, sampler = tau_runner._load_protocol(PROTOCOL, protocol.models[0].id)
+    args = tau_runner._agent_args(
+        "http://127.0.0.1:18080/v1", sampler, model["runtime"]["context_limit"], reasoning_mode=mode
+    )
+    assert args["extra_body"]["chat_template_kwargs"]["enable_thinking"] is expected
+    with pytest.raises(ValueError, match="reasoning mode"):
+        tau_runner._agent_args(
+            "http://127.0.0.1:18080/v1", sampler, 32768, reasoning_mode="unknown"
+        )

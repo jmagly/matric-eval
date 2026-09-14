@@ -324,8 +324,11 @@ def _agent_kwargs(
     *,
     llm_response_timeout_seconds: float,
     max_turns: int,
+    reasoning_mode: str,
 ) -> JsonObject:
     context_budget = _context_budget(context_limit, sampler["max_tokens"])
+    if reasoning_mode not in ("on", "off"):
+        raise ValueError("target reasoning mode must be on or off")
     if llm_response_timeout_seconds <= 0:
         raise ValueError("LLM response timeout must be positive")
     if type(max_turns) is not int or max_turns < 2:
@@ -360,7 +363,7 @@ def _agent_kwargs(
                 "top_k": int(sampler["top_k"]),
                 "min_p": float(sampler["min_p"]),
                 "repetition_penalty": float(sampler["repetition_penalty"]),
-                "chat_template_kwargs": {"enable_thinking": False},
+                "chat_template_kwargs": {"enable_thinking": reasoning_mode == "on"},
             },
         },
     }
@@ -699,6 +702,7 @@ def run_terminal(args: argparse.Namespace) -> JsonObject:
                 runtime["context_limit"],
                 llm_response_timeout_seconds=args.llm_response_timeout_seconds,
                 max_turns=args.max_turns,
+                reasoning_mode=runtime["reasoning_mode"],
             ),
         )
         validated = JobConfig.model_validate(config)
@@ -920,7 +924,9 @@ def run_terminal(args: argparse.Namespace) -> JsonObject:
             "recovered_tasks": recovered_tasks,
             "context_budget": context_budget,
             "context_budget_enforcement": "harbor-model-info-input-limit-requested-unverified",
-            "target_thinking_mode_requested": "disabled",
+            "target_thinking_mode_requested": (
+                "enabled" if runtime["reasoning_mode"] == "on" else "disabled"
+            ),
         },
         "sampler": sampler,
         "scored_samples": len(records),
