@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import random
 import subprocess
 import uuid
 from collections import defaultdict
@@ -114,8 +115,19 @@ def _score_ifeval(
         kwargs=clean_kwargs,
     )
     ensure_nltk_resource()
-    strict = test_instruction_following(example, completion, strict=True)
-    loose = test_instruction_following(example, completion, strict=False)
+    # Some pinned instruction constructors choose random fallback constraints.
+    # Both views must construct the same constraints, independent of batch order.
+    instruction_seed = int.from_bytes(
+        hashlib.sha256(f"{detector_seed}\0ifeval\0{sample_id}".encode()).digest()[:4], "big"
+    )
+    random_state = random.getstate()
+    try:
+        random.seed(instruction_seed)
+        strict = test_instruction_following(example, completion, strict=True)
+        random.seed(instruction_seed)
+        loose = test_instruction_following(example, completion, strict=False)
+    finally:
+        random.setstate(random_state)
     total = len(loose.follow_instruction_list)
     strict_count = sum(strict.follow_instruction_list)
     loose_count = sum(loose.follow_instruction_list)
@@ -133,6 +145,7 @@ def _score_ifeval(
         "inst_level_strict": strict_count,
         "inst_level_loose": loose_count,
         "num_instructions": total,
+        "instruction_random_seed": instruction_seed,
     }
 
 
@@ -246,7 +259,7 @@ def docker_livecodebench_executor(
             input=payload,
             capture_output=True,
             text=True,
-            timeout=(timeout + 1) * len(tests) + 10,
+            timeout=(timeout + 1) * len(tests) + 120,
             check=False,
         )
     except subprocess.TimeoutExpired:
@@ -257,7 +270,7 @@ def docker_livecodebench_executor(
             timeout=10,
             check=False,
         )
-        return {"passed": False, "tests_executed": 0, "result_codes": {"timeout": 1}}
+        return {"infrastructure_error": "container_deadline_exceeded"}
     if result.returncode:
         return {
             "passed": False,

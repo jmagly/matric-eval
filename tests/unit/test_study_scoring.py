@@ -329,7 +329,7 @@ def test_docker_livecodebench_executor_uses_locked_sandbox(
     assert "--read-only" in command
     assert "--cap-drop" in command and "ALL" in command
     assert json.loads(str(options["input"]))["completion"] == "print(input())"
-    assert options["timeout"] == 24
+    assert options["timeout"] == 134
 
 
 def test_docker_livecodebench_executor_handles_timeout_and_runner_error(
@@ -348,7 +348,7 @@ def test_docker_livecodebench_executor_handles_timeout_and_runner_error(
 
     monkeypatch.setattr(scoring_module.subprocess, "run", timeout_then_remove)
     timeout = scoring_module.docker_livecodebench_executor("pass", {"public_test_cases": [{}]}, 3)
-    assert timeout["result_codes"] == {"timeout": 1}
+    assert timeout["infrastructure_error"] == "container_deadline_exceeded"
     assert calls == 2
 
     failed = subprocess.CompletedProcess(args=[], returncode=2, stdout="", stderr="failure")
@@ -531,3 +531,30 @@ def test_scoring_rejects_join_and_payload_contract_drift() -> None:
     wrong_metadata["metadata"] = []
     with pytest.raises(ValueError, match="scoring metadata must be an object"):
         score_offline_outputs(study=study, results=[result], scoring_records=[wrong_metadata])
+
+
+def test_ifeval_random_fallback_is_stable_and_restores_rng() -> None:
+    import random
+
+    metadata = {
+        "instruction_id_list": ["change_case:english_lowercase", "keywords:letter_frequency"],
+        "kwargs": [{}, {"let_frequency": 4, "let_relation": "at least", "letter": "#"}],
+        "prompt": "Write a lowercase tweet with at least four hashtags.",
+    }
+    state = random.getstate()
+    first = scoring_module._score_ifeval(
+        "aaaa bbbb cccc ####", "1122", metadata, detector_seed=1790783388
+    )
+    assert random.getstate() == state
+    for seed in (1, 22, 333):
+        random.seed(seed)
+        before = random.getstate()
+        assert (
+            scoring_module._score_ifeval(
+                "aaaa bbbb cccc ####", "1122", metadata, detector_seed=1790783388
+            )
+            == first
+        )
+        assert random.getstate() == before
+    random.setstate(state)
+    assert first[1]["inst_level_strict"] == first[1]["inst_level_loose"]
