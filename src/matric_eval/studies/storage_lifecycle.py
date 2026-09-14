@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Sequence
 
 from matric_eval.storage import Allocation, StorageBlocker, StorageSession, publish_run_status
-from matric_eval.studies.gpu import read_gpu_allocation
+from matric_eval.studies.gpu import docker_gpu_selector, read_gpu_allocation
 
 
 def require_daemon_mount_namespace(host: str) -> None:
@@ -101,7 +101,7 @@ def docker_control_contract(
         )
     image = command[index]
     if gpu_uuids is not None:
-        expected_selector = "device=" + ",".join(gpu_uuids)
+        expected_selector = docker_gpu_selector(gpu_uuids)
         if options.get("--gpus") != [expected_selector]:
             raise StorageBlocker(
                 "storage_docker_contract",

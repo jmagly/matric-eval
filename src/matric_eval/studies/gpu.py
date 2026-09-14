@@ -610,3 +610,9 @@ def read_gpu_allocation(record: Mapping[str, Any]) -> GpuAllocationRead:
         "expected gpu_allocation, gpu_uuids, or legacy gpu",
         path="record",
     )
+
+
+def docker_gpu_selector(gpu_uuids: Sequence[str]) -> str:
+    """Canonical argv value for Docker's CSV-based --gpus parser."""
+    selector = "device=" + ",".join(gpu_uuids)
+    return f'"{selector}"' if len(gpu_uuids) > 1 else selector
