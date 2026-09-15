@@ -713,6 +713,7 @@ def _run_attempt(
     protocol: Path,
     manifest: Path,
     summary: Path,
+    scored_ids: Path,
     gpus: tuple[str, str],
     root: Path,
     port: int,
@@ -736,7 +737,7 @@ def _run_attempt(
             protocol=protocol,
             manifest=manifest,
             summary=summary,
-            scored_ids=SCORED_IDS,
+            scored_ids=scored_ids,
             attempt=attempt,
             evidence=evidence,
             gpus=gpus,
@@ -831,7 +832,7 @@ def _run_attempt(
                     "--inputs-summary",
                     summary,
                     "--scored-ids",
-                    SCORED_IDS,
+                    scored_ids,
                     "--local-simulator",
                     "--user-model",
                     "ollama_chat/matric-eval-tau-simulator:2026-09-07",
@@ -1007,6 +1008,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     parser.add_argument("--revision")
     parser.add_argument("--gpu", action="append", required=True)
+    parser.add_argument("--source-manifest", type=Path, default=SOURCE_MANIFEST)
+    parser.add_argument("--source-summary", type=Path, default=SOURCE_SUMMARY)
+    parser.add_argument("--scored-ids", type=Path, default=SCORED_IDS)
     parser.add_argument("--wait-seconds", type=int, default=3600)
     parser.add_argument("--port", type=int, default=18093)
     return parser
@@ -1029,9 +1033,9 @@ def main() -> int:
     source_protocol = workspace / SOURCE_PROTOCOL
     for required in (
         source_protocol,
-        SOURCE_MANIFEST,
-        SOURCE_SUMMARY,
-        SCORED_IDS,
+        args.source_manifest,
+        args.source_summary,
+        args.scored_ids,
         QUALIFICATION,
         CHAT_TEMPLATE,
         MODEL_PATH,
@@ -1053,8 +1057,8 @@ def main() -> int:
     protocol_overlay = build_tp2_protocol_overlay(source_protocol, protocol)
     inputs_overlay = build_tp2_agentic_inputs_overlay(
         protocol=protocol,
-        source_manifest=SOURCE_MANIFEST,
-        source_summary=SOURCE_SUMMARY,
+        source_manifest=args.source_manifest,
+        source_summary=args.source_summary,
         output_manifest=manifest,
         output_summary=summary,
     )
@@ -1074,6 +1078,7 @@ def main() -> int:
             protocol=protocol,
             manifest=manifest,
             summary=summary,
+            scored_ids=args.scored_ids,
             gpus=tuple(args.gpu),
             root=root,
             port=args.port,
@@ -1085,6 +1090,7 @@ def main() -> int:
             protocol=protocol,
             manifest=manifest,
             summary=summary,
+            scored_ids=args.scored_ids,
             gpus=tuple(args.gpu),
             root=root,
             port=args.port + 1,
@@ -1120,6 +1126,7 @@ def main() -> int:
                 "changed_paths",
             )
         },
+        "source_scored_ids_sha256": _sha256_file(args.scored_ids),
         "attempts": attempts,
         "public_receipt_contains_raw_prompts_or_outputs": False,
         "public_receipt_contains_lease_credentials": False,
