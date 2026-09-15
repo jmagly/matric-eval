@@ -26,6 +26,13 @@ def test_agentic_server_exposes_allowlisted_plugin_to_all_vllm_processes() -> No
     assert "VLLM_PLUGINS=matric_eval_architecture_registry" in source
 
 
+def test_server_lifecycle_runs_as_and_replaces_the_supervising_caller() -> None:
+    source = (ROOT / "scripts/serve_qwen38_container.sh").read_text(encoding="utf-8")
+
+    assert "exec env PYTHONDONTWRITEBYTECODE=1" in source
+    assert "sudo env PYTHONDONTWRITEBYTECODE=1" not in source
+
+
 def test_gpu_wrappers_preserve_repeated_uuid_arguments_and_exact_selector() -> None:
     for wrapper in WRAPPERS:
         if wrapper.name == "score_qwen38_offline_container.sh":
