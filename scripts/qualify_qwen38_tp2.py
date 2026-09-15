@@ -46,6 +46,12 @@ SOURCE_SUMMARY = STUDY / "pilot-agentic-inputs/agentic-inputs-summary.json"
 SCORED_IDS = STUDY / "pilot-agentic-inputs/tau3-scored-ids.json"
 QUALIFICATION = STUDY / "source-model-qualification.json"
 CHAT_TEMPLATE = STUDY / "chat_template.jinja"
+TAU_SIMULATOR_PATCH_MANIFEST = Path(
+    "studies/qwen38-obliteration-2026-09/patches/tau2-1.0.1-simulator-interface-guard.json"
+)
+TAU_SIMULATOR_PATCH = Path(
+    "studies/qwen38-obliteration-2026-09/patches/tau2-1.0.1-simulator-interface-guard.patch"
+)
 STORAGE_SIZES = {
     "temporary": 8 * 2**30,
     "download_cache": 16 * 2**30,
@@ -494,6 +500,56 @@ def _preflight_plan(
                     "selected_ids": list(TAU_DIAGNOSTIC_IDS),
                     "official_comparison": False,
                 },
+            },
+        }
+    )
+    checks.append(
+        {
+            "id": "tau-simulator-endurance",
+            "stage": "auxiliary",
+            "command": [
+                str(TAU / ".venv/bin/python"),
+                str(workspace / "scripts/qualify_qwen38_tau_simulator_endurance.py"),
+                "--tau-checkout",
+                str(TAU),
+                "--patch-manifest",
+                str(workspace / TAU_SIMULATOR_PATCH_MANIFEST),
+                "--calls",
+                "48",
+                "--terminal-probes",
+                "3",
+            ],
+            "inputs": [
+                str(workspace / "scripts/qualify_qwen38_tau_simulator_endurance.py"),
+                str(workspace / "scripts/qwen38_tau_local.py"),
+                str(workspace / "scripts/qwen38_tau_context.py"),
+                str(workspace / "scripts/qwen38_tau_simulator.py"),
+                str(workspace / TAU_SIMULATOR_PATCH_MANIFEST),
+                str(workspace / TAU_SIMULATOR_PATCH),
+                str(TAU / "pyproject.toml"),
+                str(TAU / "uv.lock"),
+            ],
+            "timeout_seconds": 3600,
+            "freshness_seconds": 1800,
+            "deterministic": False,
+            "runtime_python": str(TAU / ".venv/bin/python"),
+            "receipt_contract": {
+                "schema": "matric-eval.tau-simulator-endurance/1",
+                "passed": True,
+                "qualification_scope": "non_scored_tau_user_simulator_endurance_and_termination",
+                "scored_tasks_executed": 0,
+                "target_loads": 0,
+                "model_digest": "3dd01e51cac784fe1603daab6461ec3fa1ac8850d71375bb1be0bd3cf5b1798e",
+                "runtime_identity": {"type": "object"},
+                "broker_identity": {"type": "object"},
+                "sequence": {
+                    "calls_requested": 48,
+                    "calls_completed": 51,
+                    "terminal_probes_requested": 3,
+                    "terminal_probes_completed": 3,
+                    "terminal_outcome": "user_stop",
+                },
+                "failure_attribution": None,
             },
         }
     )

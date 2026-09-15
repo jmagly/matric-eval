@@ -151,6 +151,7 @@ def test_preflight_plan_preserves_two_gpu_rank_order(tmp_path: Path) -> None:
     plan = json.loads(path.read_text(encoding="utf-8"))
     assert [check["stage"] for check in plan["checks"]] == [
         "static",
+        "auxiliary",
         "static",
         "cpu",
         "auxiliary",
@@ -165,7 +166,18 @@ def test_preflight_plan_preserves_two_gpu_rank_order(tmp_path: Path) -> None:
     assert tau_input["receipt_contract"]["execution_scope"]["selected_ids"] == list(
         namespace["TAU_DIAGNOSTIC_IDS"]
     )
-    for check in plan["checks"][1:]:
+    simulator = plan["checks"][1]
+    assert simulator["id"] == "tau-simulator-endurance"
+    assert simulator["stage"] == "auxiliary"
+    assert str(ROOT / "scripts/qwen38_tau_context.py") in simulator["inputs"]
+    assert simulator["receipt_contract"]["sequence"] == {
+        "calls_requested": 48,
+        "calls_completed": 51,
+        "terminal_probes_requested": 3,
+        "terminal_probes_completed": 3,
+        "terminal_outcome": "user_stop",
+    }
+    for check in plan["checks"][2:]:
         command = check["command"]
         selected = [command[index + 1] for index, value in enumerate(command) if value == "--gpu"]
         assert selected == [GPU_A, GPU_B]
