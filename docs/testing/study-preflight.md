@@ -110,6 +110,18 @@ private receipt serializer. It does not call `run_single_task` or score the task
 Missing imports in the resolved Tau environment therefore fail this check before
 any target acquisition.
 
+The Basilisk TP2 qualification also runs
+`qualify_qwen38_tau_simulator_endurance.py` in the pinned Tau interpreter during
+the auxiliary stage, before target allocation. This non-scored gate makes 48
+independent calls through Tau's actual `UserSimulator`, followed by three probes
+that must emit Tau's `###STOP###` terminal marker. The private receipt binds the
+simulator model digest, broker process/configuration identity, Tau/client runtime
+and patched module hashes, request counts, latency bounds, terminal outcome, and
+typed failure attribution. Late invalid output, admission/resume exhaustion,
+sampling failure, and semantic non-termination remain distinct failures. The
+gate never loads the target or executes a scored task, and does not permit retry
+after an environment side effect.
+
 `auxiliary_client_check(python=..., checkout=..., profile=..., role="simulator")`
 produces the simulator command check; `role="embedder"` invokes the embedding CLI
 and requires its measured dimensions. It invokes the existing `qualify_auxiliary_client.py`
