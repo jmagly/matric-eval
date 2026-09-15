@@ -16,8 +16,9 @@ GPU_B = "GPU-bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 
 
 @pytest.mark.parametrize("memory_delta", [0, 1])
+@pytest.mark.parametrize("driver", ["", "nvidia"])
 def test_target_preflight_validates_registered_aggregate_memory(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, memory_delta: int
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, memory_delta: int, driver: str
 ) -> None:
     from matric_eval.studies.batch import parallelism_attestation
     from matric_eval.studies.gpu import (
@@ -62,7 +63,17 @@ def test_target_preflight_validates_registered_aggregate_memory(
                 "Id": "owned-id",
                 "State": {"Running": True},
                 "Config": {"Labels": {"matric.resource": "resource"}},
-                "HostConfig": {"DeviceRequests": [{"Driver": "nvidia", "DeviceIDs": gpus}]},
+                "HostConfig": {
+                    "DeviceRequests": [
+                        {
+                            "Driver": driver,
+                            "DeviceIDs": gpus,
+                            "Count": 0,
+                            "Capabilities": [["gpu"]],
+                            "Options": {},
+                        }
+                    ]
+                },
             }
 
         def cuda(self):
@@ -208,3 +219,65 @@ def test_runtime_python_accepts_executable_venv_symlink(tmp_path: Path) -> None:
         assert str(venv_python) in str(error)
     else:
         raise AssertionError("runtime interpreter must be executable")
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        {"Driver": "other"},
+        {"DeviceIDs": [GPU_B, GPU_A]},
+        {"DeviceIDs": [GPU_A]},
+        {"DeviceIDs": [GPU_A, GPU_B, "GPU-extra"]},
+        {"Count": -1},
+        {"Count": 2},
+        {"Count": False},
+        {"Count": "0"},
+        {"Capabilities": []},
+        {"Capabilities": [["gpu"], ["other"]]},
+        {"Options": {"unrecognized": "value"}},
+    ],
+)
+def test_target_preflight_rejects_widened_or_ambiguous_device_requests(
+    tmp_path, monkeypatch, mutation
+):
+    check = runpy.run_path(str(CHECKER))["_check_target"]
+    request = {
+        "Driver": "",
+        "Count": 0,
+        "DeviceIDs": [GPU_A, GPU_B],
+        "Capabilities": [["gpu"]],
+        "Options": {},
+    }
+    request.update(mutation)
+    _reject_device_requests(check, tmp_path, monkeypatch, [request])
+
+
+@pytest.mark.parametrize("requests", [None, [], [None], [{}, {}], "invalid"])
+def test_target_preflight_rejects_missing_or_multiple_requests(tmp_path, monkeypatch, requests):
+    check = runpy.run_path(str(CHECKER))["_check_target"]
+    _reject_device_requests(check, tmp_path, monkeypatch, requests)
+
+
+def _reject_device_requests(check, tmp_path, monkeypatch, requests):
+    (tmp_path / "record.json").write_text(
+        json.dumps({"gpu_uuids": [GPU_A, GPU_B], "container": "owned", "resource_id": "resource"})
+    )
+
+    class FakeDocker:
+        def __init__(self, host):
+            pass
+
+        def inspect(self, container):
+            return {
+                "Id": "owned-id",
+                "State": {"Running": True},
+                "Config": {"Labels": {"matric.resource": "resource"}},
+                "HostConfig": {"DeviceRequests": requests},
+            }
+
+        def cuda(self):
+            raise AssertionError("invalid selection must fail before CUDA inspection")
+
+    monkeypatch.setitem(check.__globals__, "Docker", FakeDocker)
+    with pytest.raises(RuntimeError, match="exact ordered two-GPU selector"):
+        check(SimpleNamespace(resource_directory=tmp_path, gpu=[GPU_A, GPU_B]), None)
