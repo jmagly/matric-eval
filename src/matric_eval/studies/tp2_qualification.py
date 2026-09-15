@@ -312,6 +312,12 @@ def content_free_inference_canary(
         "messages": [{"role": "user", "content": "Reply with exactly READY."}],
         "temperature": 0,
         "max_tokens": 8,
+        # This is a transport/readiness probe with a deliberately tiny output
+        # budget.  Reasoning mode can consume that budget before emitting the
+        # fixed visible token, so make the probe's mode explicit.  Tau and
+        # Terminal derive their independent thinking-on setting from the study
+        # protocol.
+        "chat_template_kwargs": {"enable_thinking": False},
     }
     request = urllib.request.Request(
         endpoint.rstrip("/") + "/chat/completions",
@@ -345,6 +351,7 @@ def content_free_inference_canary(
         "response_sha256": _sha256_bytes(encoded),
         "response_bytes": len(encoded),
         "content_retained": False,
+        "thinking_enabled": False,
     }
 
 

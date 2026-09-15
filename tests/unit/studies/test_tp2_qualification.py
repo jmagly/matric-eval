@@ -245,7 +245,11 @@ def test_content_free_canary_retains_only_response_shape_and_hash() -> None:
     assert evidence["content_retained"] is False
     assert "READY" not in json.dumps(evidence)
     assert evidence["usage"]["total_tokens"] == 6
+    assert evidence["thinking_enabled"] is False
     assert requests[0][1] == 60
+    request = json.loads(requests[0][0].data)
+    assert request["chat_template_kwargs"] == {"enable_thinking": False}
+    assert request["max_tokens"] == 8
 
 
 def test_validates_and_sanitizes_two_trajectory_tau_receipt() -> None:
