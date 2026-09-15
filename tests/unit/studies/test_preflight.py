@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -262,6 +264,10 @@ def test_supported_tau_inputs_use_canonical_protocol_hash(tmp_path: Path) -> Non
         str(scored),
         "--tau-checkout",
         str(tmp_path),
+        "--diagnostic-id",
+        "retail:43",
+        "--diagnostic-id",
+        "airline:3",
     ]
     completed = subprocess.run(
         command,
@@ -272,7 +278,87 @@ def test_supported_tau_inputs_use_canonical_protocol_hash(tmp_path: Path) -> Non
     )
     assert completed.returncode == 0, completed.stderr
     assert json.loads(receipt.read_text())["ordered_ids"] == selected
+    assert json.loads(receipt.read_text())["execution_scope"] == {
+        "kind": "diagnostic-subset",
+        "cohort_size": 3,
+        "selected_ids": ["retail:43", "airline:3"],
+        "official_comparison": False,
+    }
     assert json.loads(scored.read_text()) == {"airline": ["3"], "retail": ["43", "47"]}
+
+
+@pytest.mark.parametrize(
+    ("requested", "message"),
+    [
+        (["airline:3", "retail:43"], "manifest order"),
+        (["retail:missing"], "belong"),
+        (["retail:43", "retail:43"], "unique"),
+    ],
+)
+def test_tau_inputs_preflight_rejects_invalid_diagnostic_selection(
+    tmp_path: Path, requested: list[str], message: str
+) -> None:
+    from matric_eval.studies.preflight import digest
+    from matric_eval.studies.protocol import StudyProtocol
+
+    checkout = Path(__file__).resolve().parents[3]
+    protocol_path = checkout / "studies/qwen38-obliteration-2026-09/protocol.yaml"
+    protocol = StudyProtocol.from_yaml(protocol_path, validate_registry=False)
+    selected = ["retail:43", "airline:3"]
+    manifest = {
+        "study_id": protocol.id,
+        "cohort": "pilot",
+        "allocations": [{"allocation_id": "tau3-bench", "selected_ids": selected}],
+    }
+    manifest["manifest_sha256"] = digest(manifest)
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest))
+    scored = tmp_path / "scored.json"
+    scored.write_text(json.dumps({"airline": ["3"], "retail": ["43"]}))
+    summary = tmp_path / "summary.json"
+    summary.write_text(
+        json.dumps(
+            {
+                "manifest_sha256": manifest["manifest_sha256"],
+                "cohort": "pilot",
+                "protocol_sha256": protocol.canonical_sha256,
+                "scored_samples": {"tau3-bench": 2},
+                "artifacts": {
+                    "tau3-scored-ids.json": hashlib.sha256(scored.read_bytes()).hexdigest()
+                },
+            }
+        )
+    )
+    receipt = tmp_path / "receipt.json"
+    command = [
+        sys.executable,
+        str(checkout / "scripts/preflight_qwen38_tau.py"),
+        "inputs",
+        "--protocol",
+        str(protocol_path),
+        "--model-id",
+        "qwen38-27b-source-bf16",
+        "--manifest",
+        str(manifest_path),
+        "--inputs-summary",
+        str(summary),
+        "--scored-ids",
+        str(scored),
+        "--tau-checkout",
+        str(tmp_path),
+    ]
+    for task_id in requested:
+        command.extend(["--diagnostic-id", task_id])
+    completed = subprocess.run(
+        command,
+        env={**os.environ, "MATRIC_PREFLIGHT_RECEIPT": str(receipt)},
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert completed.returncode != 0
+    assert message in completed.stderr
+    assert not receipt.exists()
 
 
 def test_failed_check_retains_own_request_receipt(plan: dict, tmp_path: Path) -> None:

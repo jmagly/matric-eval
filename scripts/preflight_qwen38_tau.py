@@ -156,6 +156,11 @@ def main() -> int:
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--inputs-summary", type=Path, required=True)
     parser.add_argument("--scored-ids", type=Path, required=True)
+    parser.add_argument(
+        "--diagnostic-id",
+        action="append",
+        help="Optional manifest-ordered diagnostic subset; repeat for each task ID.",
+    )
     parser.add_argument("--tau-checkout", type=Path, required=True)
     parser.add_argument("--tau-patch-manifest", type=Path, default=tau.DEFAULT_TAU_PATCH_MANIFEST)
     parser.add_argument(
@@ -186,6 +191,7 @@ def main() -> int:
             raise ValueError("scored count differs from summary")
         result["manifest_sha256"] = tau._verify_manifest(args.manifest, summary, ids, study["id"])
         result["ordered_ids"] = ids
+        _, result["execution_scope"] = tau._select_diagnostic_ids(ids, args.diagnostic_id)
     elif args.mode == "patch":
         result["patch"] = tau._tau_worktree_evidence(
             args.tau_checkout,

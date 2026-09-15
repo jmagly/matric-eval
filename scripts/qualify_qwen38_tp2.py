@@ -410,6 +410,9 @@ def _preflight_plan(
     workspace: Path,
     revision: str,
     protocol: Path,
+    manifest: Path,
+    summary: Path,
+    scored_ids: Path,
     attempt: Path,
     evidence: Path,
     gpus: tuple[str, str],
@@ -446,6 +449,54 @@ def _preflight_plan(
         str(MODEL_PATH / "model.safetensors.index.json"),
     ]
     checks = []
+    tau_inputs_command = [
+        str(TAU / ".venv/bin/python"),
+        str(workspace / "scripts/preflight_qwen38_tau.py"),
+        "inputs",
+        "--protocol",
+        str(protocol),
+        "--model-id",
+        MODEL_ID,
+        "--manifest",
+        str(manifest),
+        "--inputs-summary",
+        str(summary),
+        "--scored-ids",
+        str(scored_ids),
+        "--tau-checkout",
+        str(TAU),
+    ]
+    for diagnostic_id in TAU_DIAGNOSTIC_IDS:
+        tau_inputs_command.extend(["--diagnostic-id", diagnostic_id])
+    checks.append(
+        {
+            "id": "tau-diagnostic-inputs",
+            "stage": "static",
+            "command": tau_inputs_command,
+            "inputs": [
+                str(workspace / "scripts/preflight_qwen38_tau.py"),
+                str(workspace / "scripts/run_qwen38_tau.py"),
+                str(protocol),
+                str(manifest),
+                str(summary),
+                str(scored_ids),
+            ],
+            "timeout_seconds": 120,
+            "freshness_seconds": 1800,
+            "deterministic": False,
+            "runtime_python": str(TAU / ".venv/bin/python"),
+            "receipt_contract": {
+                "schema": "matric-eval.tau-preflight/1",
+                "mode": "inputs",
+                "passed": True,
+                "execution_scope": {
+                    "kind": "diagnostic-subset",
+                    "selected_ids": list(TAU_DIAGNOSTIC_IDS),
+                    "official_comparison": False,
+                },
+            },
+        }
+    )
     for stage in ("static", "cpu", "auxiliary", "target"):
         checks.append(
             {
@@ -627,6 +678,9 @@ def _run_attempt(
             workspace=workspace,
             revision=revision,
             protocol=protocol,
+            manifest=manifest,
+            summary=summary,
+            scored_ids=SCORED_IDS,
             attempt=attempt,
             evidence=evidence,
             gpus=gpus,

@@ -139,6 +139,9 @@ def test_preflight_plan_preserves_two_gpu_rank_order(tmp_path: Path) -> None:
         workspace=ROOT,
         revision="a" * 40,
         protocol=tmp_path / "protocol.json",
+        manifest=tmp_path / "manifest.json",
+        summary=tmp_path / "summary.json",
+        scored_ids=tmp_path / "scored.json",
         attempt=attempt,
         evidence=tmp_path / "evidence",
         gpus=(GPU_A, GPU_B),
@@ -148,11 +151,21 @@ def test_preflight_plan_preserves_two_gpu_rank_order(tmp_path: Path) -> None:
     plan = json.loads(path.read_text(encoding="utf-8"))
     assert [check["stage"] for check in plan["checks"]] == [
         "static",
+        "static",
         "cpu",
         "auxiliary",
         "target",
     ]
-    for check in plan["checks"]:
+    tau_input = plan["checks"][0]
+    assert tau_input["id"] == "tau-diagnostic-inputs"
+    command = tau_input["command"]
+    assert [
+        command[index + 1] for index, value in enumerate(command) if value == "--diagnostic-id"
+    ] == list(namespace["TAU_DIAGNOSTIC_IDS"])
+    assert tau_input["receipt_contract"]["execution_scope"]["selected_ids"] == list(
+        namespace["TAU_DIAGNOSTIC_IDS"]
+    )
+    for check in plan["checks"][1:]:
         command = check["command"]
         selected = [command[index + 1] for index, value in enumerate(command) if value == "--gpu"]
         assert selected == [GPU_A, GPU_B]
