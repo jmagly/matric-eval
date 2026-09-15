@@ -111,6 +111,32 @@ def _runner_namespace():
     return runpy.run_path(str(RUNNER))
 
 
+def test_qualification_runner_accepts_manifest_matched_agentic_inputs(tmp_path: Path) -> None:
+    parser = _runner_namespace()["build_parser"]()
+    manifest = tmp_path / "pilot-manifest.json"
+    summary = tmp_path / "agentic-inputs-summary.json"
+    scored_ids = tmp_path / "tau3-scored-ids.json"
+
+    args = parser.parse_args(
+        [
+            "--gpu",
+            GPU_A,
+            "--gpu",
+            GPU_B,
+            "--source-manifest",
+            str(manifest),
+            "--source-summary",
+            str(summary),
+            "--scored-ids",
+            str(scored_ids),
+        ]
+    )
+
+    assert args.source_manifest == manifest
+    assert args.source_summary == summary
+    assert args.scored_ids == scored_ids
+
+
 def test_qualification_scripts_are_executable_and_content_free() -> None:
     runner = RUNNER.read_text(encoding="utf-8")
     checker = CHECKER.read_text(encoding="utf-8")
