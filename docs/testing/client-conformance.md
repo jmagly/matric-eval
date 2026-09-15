@@ -81,14 +81,17 @@ unrelated traffic nor stores raw message content. The wrong-model HTTP fixture
 fails even when the normalized LiteLLM identity appears correct. Tool results
 must name a requested function and contain JSON-object arguments conforming to
 that function's requested JSON schema. Embedding fingerprints bind broker
-identity/revision, endpoint, timeout, dimensions and installed client dependencies.
+identity/revision, endpoint, timeout and dimensions. Receipts separately bind
+that declared profile to the realized client runtime identity.
 
 An earlier exploratory A100 fixture environment used LiteLLM 1.81.11 with
 OpenAI 3.9.0, httpx 0.28.1, and Python 3.11.15. This is not the main lockfile
 environment and does not qualify the external study runtime. The separately
 inspected context-guard and simulator-guard-v3 environments use OpenAI 2.20.0,
-httpx 0.28.1, and Pydantic 2.12.4 with LiteLLM 1.81.11. Qualification fingerprints
-include installed OpenAI/httpx versions so evidence cannot transfer silently.
+httpx 0.28.1, and Pydantic 2.12.4 with LiteLLM 1.81.11. Qualification receipts
+include a separate realized-runtime hash over installed dependencies and adapter
+sources so evidence cannot transfer silently, while the serialized profile hash
+remains portable between producer and consumer interpreters.
 
 The CI transport step now uses the independent locked project in
 `tests/profiles/client-conformance/`; it does not change the main package's
@@ -149,8 +152,11 @@ Live discovery is authoritative; the on-disk discovery snapshot was stale.
 explicit `--auxiliary-client-profile` plus `--auxiliary-amendment`; it requires
 both auxiliary roles to match the profile and rejects changed effective options
 before HTTP dispatch. Target calls retain their original client. The per-task
-seed is explicit and included in the per-call profile fingerprint. Fingerprints
-also include Python, pydantic-settings and the runtime/embedding adapter sources.
+seed is explicit and included in the per-call declared-profile fingerprint. Each
+call also records `client_runtime_identity` and `profile_runtime_sha256`; those
+fields bind Python, installed dependencies and the client/runtime/embedding
+adapter sources without making the stored profile hash depend on the reader's
+ambient interpreter.
 
 The amendment JSON requires schema `matric-eval.auxiliary-amendment/1`, `study_id`,
 `protocol_sha256` (the exact protocol file SHA256), `profile_sha256`, roles

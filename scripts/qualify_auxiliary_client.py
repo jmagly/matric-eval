@@ -18,6 +18,7 @@ from typing import Any
 from matric_eval.studies.client_conformance import (
     ClientProfile,
     ConformanceError,
+    client_runtime_identity,
     qualify_completion,
     verify_public_model_metadata,
 )
@@ -67,9 +68,12 @@ def main() -> None:
         else None
     )
     failure = None
+    runtime_identity = client_runtime_identity()
     receipt: dict[str, Any] = {
         "schema": profile.schema,
         "profile_sha256": profile.fingerprint(),
+        "client_runtime_identity": runtime_identity,
+        "profile_runtime_sha256": profile.realized_fingerprint(runtime_identity),
         "request_id": request_id,
     }
     try:

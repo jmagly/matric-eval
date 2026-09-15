@@ -45,7 +45,7 @@ def load_embedding_amendment(
         or not isinstance(amendment.get("harness_module_sha256"), str)
         or not isinstance(amendment.get("cache_module_sha256"), str)
     ):
-        raise ConformanceError("embedding_amendment_identity_mismatch")
+        raise ConformanceError("embedding_amendment_profile_identity_mismatch")
     return profile, amendment
 
 

@@ -20,7 +20,7 @@ def main() -> int:
     parser.add_argument("--canary-script", type=Path, required=True)
     parser.add_argument("--operation", choices=("completion", "embedding"), default="completion")
     args = parser.parse_args()
-    from matric_eval.studies.client_conformance import ClientProfile
+    from matric_eval.studies.client_conformance import ClientProfile, validate_realized_identity
 
     document = json.loads(args.profile.read_text())
     dimensions = document.pop("embedding_dimensions", None)
@@ -56,6 +56,8 @@ def main() -> int:
         profile_field = (
             "client_profile_sha256" if args.operation == "embedding" else "profile_sha256"
         )
+        runtime_identity = receipt.get("client_runtime_identity")
+        validate_realized_identity(profile, runtime_identity, receipt.get("profile_runtime_sha256"))
         passed = (
             completed.returncode == 0
             and receipt.get("client_response") == "passed"
@@ -76,6 +78,8 @@ def main() -> int:
                 "transport_passed": passed,
                 "operation": args.operation,
                 "profile_sha256": profile.fingerprint(),
+                "client_runtime_identity": runtime_identity,
+                "profile_runtime_sha256": receipt.get("profile_runtime_sha256"),
                 "profile_file_sha256": file_digest(args.profile),
                 "broker_admission": admission,
                 "broker_identity": receipt.get("broker_identity"),

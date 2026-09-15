@@ -14,6 +14,7 @@ from typing import Any, Iterator
 from matric_eval.studies.client_conformance import (
     ClientProfile,
     ConformanceError,
+    client_runtime_identity,
     invoke_completion,
     normalize_model,
 )
@@ -38,7 +39,7 @@ def load_amendment(
         or amendment.get("comparability") != "separate-amendment-lane"
         or amendment.get("roles") != ["user_simulator", "nl_evaluator"]
     ):
-        raise ConformanceError("auxiliary_amendment_identity_mismatch")
+        raise ConformanceError("auxiliary_amendment_profile_identity_mismatch")
     return profile, amendment
 
 
@@ -98,12 +99,15 @@ def scoped_auxiliary_client(
         try:
             response, receipt = invoke_completion(effective, request_id, messages, tools=tools)
         except ConformanceError as exc:
+            runtime_identity = client_runtime_identity()
             _receipt(
                 directory,
                 request_id,
                 {
                     "request_id": request_id,
                     "profile_sha256": effective.fingerprint(),
+                    "client_runtime_identity": runtime_identity,
+                    "profile_runtime_sha256": effective.realized_fingerprint(runtime_identity),
                     "client_response": "failed",
                     "reason": str(exc),
                     "broker_admission": exc.broker_evidence,

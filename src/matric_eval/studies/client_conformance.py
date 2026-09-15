@@ -18,6 +18,58 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 SCHEMA = "matric-eval.client-conformance/1"
+RUNTIME_IDENTITY_SCHEMA = "matric-eval.client-runtime-identity/1"
+
+
+def _adapter_hashes() -> dict[str, str]:
+    directory = Path(__file__).parent
+    return {
+        name: hashlib.sha256((directory / filename).read_bytes()).hexdigest()
+        for name, filename in (
+            ("client_conformance", "client_conformance.py"),
+            ("broker_admission", "broker_admission.py"),
+            ("auxiliary_runtime", "auxiliary_runtime.py"),
+            ("broker_identity", "broker_identity.py"),
+            ("embedding_transport", "embedding_transport.py"),
+            ("tau_embeddings", "tau_embeddings.py"),
+        )
+    }
+
+
+def client_runtime_identity() -> dict[str, Any]:
+    """Capture the realized client runtime as explicit, serializable evidence."""
+    versions = {}
+    for package in (
+        "litellm",
+        "httpx",
+        "openai",
+        "pydantic",
+        "pydantic-settings",
+        "jsonschema",
+    ):
+        try:
+            versions[package] = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            versions[package] = "absent"
+    return {
+        "schema": RUNTIME_IDENTITY_SCHEMA,
+        "python_version": platform.python_version(),
+        "installed_dependencies": versions,
+        "adapter_sha256": _adapter_hashes(),
+    }
+
+
+def validate_realized_identity(
+    profile: ClientProfile, runtime: object, fingerprint: object
+) -> dict[str, Any]:
+    """Fail closed when receipt runtime evidence is absent, stale, or unbound."""
+    if not isinstance(runtime, dict) or runtime.get("schema") != RUNTIME_IDENTITY_SCHEMA:
+        raise ConformanceError("client_runtime_identity_malformed")
+    if runtime != client_runtime_identity():
+        raise ConformanceError("client_runtime_identity_changed")
+    if fingerprint != profile.realized_fingerprint(runtime):
+        raise ConformanceError("client_runtime_identity_binding_mismatch")
+    return runtime
 
 
 class ConformanceError(RuntimeError):
@@ -165,39 +217,16 @@ class ClientProfile:
         bounded_external_arguments({"timeout": self.timeout, "max_tokens": self.max_tokens})
 
     def fingerprint(self) -> str:
+        """Hash only serialized profile intent, independent of the caller runtime."""
         self.validate()
-        identity = asdict(self)
-        identity["python_version"] = platform.python_version()
-        versions = {}
-        for package in (
-            "litellm",
-            "httpx",
-            "openai",
-            "pydantic",
-            "pydantic-settings",
-            "jsonschema",
-        ):
-            try:
-                versions[package] = importlib.metadata.version(package)
-            except importlib.metadata.PackageNotFoundError:
-                versions[package] = "absent"
-        identity["installed_dependencies"] = versions
-        identity["adapter_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-        identity["broker_adapter_sha256"] = hashlib.sha256(
-            Path(__file__).with_name("broker_admission.py").read_bytes()
-        ).hexdigest()
-        identity["runtime_adapter_sha256"] = hashlib.sha256(
-            Path(__file__).with_name("auxiliary_runtime.py").read_bytes()
-        ).hexdigest()
-        identity["broker_identity_adapter_sha256"] = hashlib.sha256(
-            Path(__file__).with_name("broker_identity.py").read_bytes()
-        ).hexdigest()
-        identity["embedding_adapter_sha256"] = hashlib.sha256(
-            Path(__file__).with_name("embedding_transport.py").read_bytes()
-        ).hexdigest()
-        identity["tau_embedding_adapter_sha256"] = hashlib.sha256(
-            Path(__file__).with_name("tau_embeddings.py").read_bytes()
-        ).hexdigest()
+        return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()
+
+    def realized_fingerprint(self, runtime: dict[str, Any] | None = None) -> str:
+        """Bind declared intent to an explicit realized runtime snapshot."""
+        identity = {
+            "profile_sha256": self.fingerprint(),
+            "runtime_identity": runtime if runtime is not None else client_runtime_identity(),
+        }
         return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
     def arguments(self, request_id: str) -> dict[str, Any]:
@@ -404,9 +433,12 @@ def invoke_completion(
                 raise ConformanceError("tool_name_or_arguments_invalid") from None
         if not tool_calls and (not isinstance(content, str) or not content.strip()):
             raise ConformanceError("empty_output")
+        runtime_identity = client_runtime_identity()
         return response, {
             "schema": SCHEMA,
             "profile_sha256": profile.fingerprint(),
+            "client_runtime_identity": runtime_identity,
+            "profile_runtime_sha256": profile.realized_fingerprint(runtime_identity),
             "request_id": request_id,
             "client_response": "passed",
             "live_qualification": "pending_broker_evidence",
@@ -620,6 +652,7 @@ def invoke_embedding(
     except ConformanceError as exc:
         exc.broker_evidence = dict(evidence)
         raise
+    runtime_identity = client_runtime_identity()
     identity = {
         "client_profile_sha256": profile.fingerprint(),
         "dimensions": dimensions,
@@ -632,6 +665,8 @@ def invoke_embedding(
         "client_version": client_version,
         "model": model,
         "profile_sha256": hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest(),
+        "client_runtime_identity": runtime_identity,
+        "profile_runtime_sha256": profile.realized_fingerprint(runtime_identity),
         "execution_digest_binding": "unverified",
         "digest_evidence_kind": "caller_supplied_metadata",
         "broker_admission": evidence,

@@ -16,7 +16,9 @@ from matric_eval.studies.client_conformance import (
     ClientProfile,
     ConformanceError,
     bounded_external_arguments,
+    client_runtime_identity,
     qualify_completion,
+    validate_realized_identity,
     validate_wire,
 )
 
@@ -53,6 +55,47 @@ def test_contract_invalidates_and_rejects_unsupported_guarantees():
     for bad in ({"num_retries": 1}, {"timeout": 0}, {"max_tokens": -1}, {"fallbacks": []}):
         with pytest.raises(ConformanceError):
             bounded_external_arguments(bad)
+
+
+def test_declared_profile_identity_is_portable_but_runtime_identity_tracks_drift(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    p = profile()
+    declared = p.fingerprint()
+    original_runtime = client_runtime_identity()
+    original_realized = p.realized_fingerprint(original_runtime)
+
+    monkeypatch.setattr(
+        "matric_eval.studies.client_conformance.platform.python_version", lambda: "99.1"
+    )
+    monkeypatch.setattr(
+        "matric_eval.studies.client_conformance._adapter_hashes",
+        lambda: {"client_conformance": "changed"},
+    )
+    changed_runtime = client_runtime_identity()
+
+    assert p.fingerprint() == declared
+    assert changed_runtime != original_runtime
+    assert p.realized_fingerprint(changed_runtime) != original_realized
+    assert p.realized_fingerprint(original_runtime) == original_realized
+
+
+def test_realized_identity_validation_fails_closed_with_specific_diagnostics(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    p = profile()
+    runtime = client_runtime_identity()
+    assert validate_realized_identity(p, runtime, p.realized_fingerprint(runtime)) == runtime
+    with pytest.raises(ConformanceError, match="identity_malformed"):
+        validate_realized_identity(p, {}, p.realized_fingerprint(runtime))
+    with pytest.raises(ConformanceError, match="binding_mismatch"):
+        validate_realized_identity(p, runtime, "wrong")
+    monkeypatch.setattr(
+        "matric_eval.studies.client_conformance.client_runtime_identity",
+        lambda: {**runtime, "python_version": "changed"},
+    )
+    with pytest.raises(ConformanceError, match="identity_changed"):
+        validate_realized_identity(p, runtime, p.realized_fingerprint(runtime))
 
 
 @pytest.mark.parametrize(
@@ -778,7 +821,7 @@ def test_amendment_rejects_changed_effective_profile_before_dispatch(tmp_path):
     )
     assert loaded == p
     profile_path.write_text(json.dumps(asdict(replace(p, max_tokens=32))))
-    with pytest.raises(ConformanceError, match="amendment_identity_mismatch"):
+    with pytest.raises(ConformanceError, match="amendment_profile_identity_mismatch"):
         load_amendment(profile_path, amendment_path, study_id="study", protocol_sha256="a" * 64)
 
 

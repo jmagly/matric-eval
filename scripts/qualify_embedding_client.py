@@ -15,6 +15,7 @@ from matric_eval.studies.broker_admission import verify_public_lane
 from matric_eval.studies.client_conformance import (
     ClientProfile,
     ConformanceError,
+    client_runtime_identity,
     qualify_embedding,
     verify_public_model_metadata,
 )
@@ -40,9 +41,12 @@ def main() -> int:
     if args.receipt.exists():
         raise ValueError("refusing to overwrite qualification evidence")
     request_id = "matric-embedding-" + uuid.uuid4().hex
+    runtime_identity = client_runtime_identity()
     receipt: dict[str, Any] = {
         "request_id": request_id,
         "client_profile_sha256": profile.fingerprint(),
+        "client_runtime_identity": runtime_identity,
+        "profile_runtime_sha256": profile.realized_fingerprint(runtime_identity),
     }
     failed = False
     try:
