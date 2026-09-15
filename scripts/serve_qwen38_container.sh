@@ -179,7 +179,7 @@ code_revision="$(git -C "$study_repo" rev-parse HEAD)"
 evidence_uid="$(id -u)"
 evidence_gid="$(id -g)"
 
-sudo env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$study_repo/src" MATRIC_RUN_STATUS_DIR="${MATRIC_RUN_STATUS_DIR:-}" "$lifecycle_python" -m matric_eval.studies.resource_lifecycle run \
+exec env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$study_repo/src" MATRIC_RUN_STATUS_DIR="${MATRIC_RUN_STATUS_DIR:-}" "$lifecycle_python" -m matric_eval.studies.resource_lifecycle run \
   --directory "$resource_directory" --preflight-plan "$preflight_plan" --storage-plan "$storage_plan" \
   --run-id "$run_id" --attempt-id "$attempt_id" \
   --owner "$owner" "${lifecycle_gpu_arguments[@]}" \
