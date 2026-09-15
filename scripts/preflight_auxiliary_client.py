@@ -57,9 +57,7 @@ def main() -> int:
             "client_profile_sha256" if args.operation == "embedding" else "profile_sha256"
         )
         runtime_identity = receipt.get("client_runtime_identity")
-        validate_realized_identity(
-            profile, runtime_identity, receipt.get("profile_runtime_sha256")
-        )
+        validate_realized_identity(profile, runtime_identity, receipt.get("profile_runtime_sha256"))
         passed = (
             completed.returncode == 0
             and receipt.get("client_response") == "passed"
