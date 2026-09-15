@@ -160,9 +160,7 @@ def test_preflight_plan_preserves_two_gpu_rank_order(tmp_path: Path) -> None:
     assert tau_input["id"] == "tau-diagnostic-inputs"
     command = tau_input["command"]
     assert [
-        command[index + 1]
-        for index, value in enumerate(command)
-        if value == "--diagnostic-id"
+        command[index + 1] for index, value in enumerate(command) if value == "--diagnostic-id"
     ] == list(namespace["TAU_DIAGNOSTIC_IDS"])
     assert tau_input["receipt_contract"]["execution_scope"]["selected_ids"] == list(
         namespace["TAU_DIAGNOSTIC_IDS"]
