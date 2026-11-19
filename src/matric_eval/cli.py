@@ -380,6 +380,16 @@ def run_evaluation(
     )
 
 
+def _target_eval_kwargs(
+    output_format: str, generation: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """Merge presentation and explicit generation controls for one target run."""
+    kwargs: dict[str, Any] = dict(generation or {})
+    if output_format == "json":
+        kwargs["display"] = "none"
+    return kwargs or None
+
+
 def _execute_targets(
     targets: list[EvaluationTarget],
     benchmark_plan: dict[str, list[str]],
@@ -390,8 +400,13 @@ def _execute_targets(
     judge_spec: str | None,
     state_manager: StateManager,
     result_format: str = "legacy",
+    generation: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Execute fresh or resumed targets through the same engine path."""
+    """Execute fresh or resumed targets through the same engine path.
+
+    ``generation`` holds explicit Inspect generation controls (temperature,
+    seed) applied to every evaluation; None keeps provider defaults.
+    """
     logger = get_cli_logger()
     all_results: list[dict[str, Any]] = []
 
@@ -432,7 +447,7 @@ def _execute_targets(
                     judge_spec=judge_spec,
                     state_manager=state_manager,
                     checkpoint_model=target.checkpoint_model,
-                    eval_kwargs={"display": "none"} if output_format == "json" else None,
+                    eval_kwargs=_target_eval_kwargs(output_format, generation),
                     **cast(
                         dict[str, Any],
                         {"result_format": result_format} if result_format != "legacy" else {},
@@ -679,6 +694,18 @@ def cli(ctx: click.Context, log_level: str, log_json: bool, log_file: Path | Non
     default="legacy",
     help="Result wire schema; separate from presentation format.",
 )
+@click.option(
+    "--temperature",
+    type=click.FloatRange(min=0.0),
+    default=None,
+    help="Generation temperature for every evaluation (e.g. 0 for greedy). Default: provider default.",
+)
+@click.option(
+    "--generation-seed",
+    type=int,
+    default=None,
+    help="Generation seed passed to the model. EVAL_SEED only controls sample selection.",
+)
 def run(
     tier: str,
     model: Optional[str],
@@ -695,6 +722,8 @@ def run(
     resume: Optional[str],
     fill_gaps: bool,
     result_format: str,
+    temperature: Optional[float] = None,
+    generation_seed: Optional[int] = None,
 ):
     """
     Run model evaluation.
@@ -724,6 +753,22 @@ def run(
         configure_logging(level="ERROR", console=False)
 
     logger = get_cli_logger()
+
+    generation: dict[str, Any] = {}
+    if temperature is not None:
+        generation["temperature"] = temperature
+    if generation_seed is not None:
+        generation["seed"] = generation_seed
+    if generation and matrix_file:
+        raise click.UsageError(
+            "--temperature/--generation-seed cannot be combined with --matrix; "
+            "matrix model specs pin their own sampler"
+        )
+    if generation and resume:
+        raise click.UsageError(
+            "--temperature/--generation-seed cannot be combined with --resume; "
+            "start a fresh run to change generation controls"
+        )
 
     # Handle matrix-based evaluation
     if matrix_file:
@@ -949,6 +994,7 @@ def run(
                 active_provider,
                 judge_spec,
                 state_manager,
+                generation=generation or None,
                 **cast(
                     dict[str, Any],
                     {"result_format": result_format} if result_format != "legacy" else {},

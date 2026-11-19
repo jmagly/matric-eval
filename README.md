@@ -223,6 +223,14 @@ Core tasks include HumanEval, MBPP, GSM8K, ARC, IFEval, LiveCodeBench, DS-1000, 
 
 Tier sizes vary by benchmark. External JSONL datasets default to 10 smoke samples, 50 quick samples, and all samples for full. A full tier does not remove access gates or runtime requirements.
 
+`EVAL_SEED` selects which samples run; it does not control generation. Without generation settings, the provider's default sampling applies (vLLM samples at temperature 1.0), so repeated runs of the same model can score differently. For comparisons that must be reproducible, such as before/after model edits, pin generation explicitly:
+
+```bash
+uv run matric-eval run --tier quick --model my-model --temperature 0 --generation-seed 42
+```
+
+These options apply to plain `run` invocations. `--matrix` model specs pin their own sampler, and a resumed run keeps the controls it started with, so neither accepts them.
+
 ## Evaluation Matrix
 
 Save this as `eval-matrix.yaml`, substituting the actual model IDs available from each server:
