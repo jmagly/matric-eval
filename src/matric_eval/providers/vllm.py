@@ -90,18 +90,25 @@ class VLLMProvider:
         )
 
     def format_model_id(self, model: str) -> str:
-        if model.startswith("openai/"):
+        # Use Inspect's generic OpenAI-compatible transport. The "openai/"
+        # provider applies OpenAI model-family heuristics to the model name
+        # (responses API and the "developer" message role) which vLLM does
+        # not implement for arbitrary served model names.
+        prefix = f"openai-api/{self.name}/"
+        if model.startswith(prefix):
             return model
-        return f"openai/{model}"
+        return f"{prefix}{model}"
 
     def get_eval_kwargs(self, model: str, **overrides: Any) -> dict[str, Any]:
         kwargs: dict[str, Any] = {
             "model_base_url": f"{self._config.base_url}/v1",
         }
+        model_args: dict[str, Any] = {"responses_api": False}
         if self._config.api_key:
-            kwargs["model_args"] = {"api_key": self._config.api_key}
+            model_args["api_key"] = self._config.api_key
         else:
-            kwargs["model_args"] = {"api_key": "not-needed"}
+            model_args["api_key"] = "not-needed"
+        kwargs["model_args"] = model_args
 
         # vLLM-specific sampling parameters
         extra = self._config.extra

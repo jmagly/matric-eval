@@ -132,8 +132,8 @@ class Provider(Protocol):
         Each provider uses a different prefix for Inspect AI:
         - Ollama: 'ollama/llama3.2:3b'
         - OpenRouter: 'openai-api/openrouter/vendor/model-name' (OpenAI-compatible)
-        - vLLM/Chutes: 'openai/model-name' (OpenAI-compatible)
-        - llama.cpp: 'openai/model-name' (OpenAI-compatible endpoint)
+        - vLLM/Chutes/llama.cpp: 'openai-api/<provider>/model-name'
+          (generic OpenAI-compatible transport, no OpenAI model heuristics)
 
         Args:
             model: Model name as known to this provider.

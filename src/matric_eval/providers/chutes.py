@@ -87,20 +87,25 @@ class ChutesProvider:
         raise ProviderModelNotFoundError(f"Model '{model}' not found on Chutes.")
 
     def format_model_id(self, model: str) -> str:
-        if model.startswith("openai/"):
+        # Use the generic OpenAI-compatible transport, not OpenAI's
+        # model-family heuristics (responses API / developer role).
+        prefix = f"openai-api/{self.name}/"
+        if model.startswith(prefix):
             return model
-        return f"openai/{model}"
+        return f"{prefix}{model}"
 
     def get_eval_kwargs(self, model: str, **overrides: Any) -> dict[str, Any]:
         kwargs: dict[str, Any] = {
             "model_base_url": f"{self._config.base_url}/v1",
-            "model_args": {"api_key": self._config.api_key},
+            "model_args": {"api_key": self._config.api_key, "responses_api": False},
         }
 
-        # Chutes-specific: increase timeout for cold starts
+        # Chutes-specific: increase timeout for cold starts. Inspect's
+        # OpenAI-compatible transport names this client_timeout; passing
+        # ``timeout`` would also reach AsyncOpenAI and collide with it.
         extra = self._config.extra
         cold_start_timeout = (extra or {}).get("cold_start_timeout", 300)
-        kwargs.setdefault("model_args", {})["timeout"] = cold_start_timeout
+        kwargs.setdefault("model_args", {})["client_timeout"] = cold_start_timeout
 
         kwargs.update(overrides)
         return kwargs

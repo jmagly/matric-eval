@@ -281,8 +281,12 @@ class TestLlamaCppProvider:
 
     def test_format_model_id(self):
         provider = LlamaCppProvider()
-        assert provider.format_model_id("my-model") == "openai/my-model"
-        assert provider.format_model_id("openai/my-model") == "openai/my-model"
+        assert provider.format_model_id("my-model") == "openai-api/llama-cpp/my-model"
+        assert provider.format_model_id("openai/my-model") == "openai-api/llama-cpp/openai/my-model"
+        assert (
+            provider.format_model_id("openai-api/llama-cpp/my-model")
+            == "openai-api/llama-cpp/my-model"
+        )
 
     @patch("matric_eval.providers.llamacpp.urllib.request.urlopen")
     def test_is_available_success(self, mock_urlopen):
@@ -319,6 +323,7 @@ class TestLlamaCppProvider:
         kwargs = provider.get_eval_kwargs("test-model")
         assert kwargs["model_base_url"] == "http://localhost:8080/v1"
         assert kwargs["model_args"]["api_key"] == "not-needed"
+        assert kwargs["model_args"]["responses_api"] is False
 
     def test_get_eval_kwargs_with_extra_params(self):
         config = ProviderConfig(extra={"temperature": 0.5, "top_k": 40})
@@ -341,8 +346,11 @@ class TestVLLMProvider:
 
     def test_format_model_id(self):
         provider = VLLMProvider()
+        assert provider.format_model_id("vendor/model") == "openai-api/vllm/vendor/model"
+        assert provider.format_model_id("openai/model") == "openai-api/vllm/openai/model"
         assert (
-            provider.format_model_id("meta-llama/Llama-3.2-3B") == "openai/meta-llama/Llama-3.2-3B"
+            provider.format_model_id("openai-api/vllm/vendor/model")
+            == "openai-api/vllm/vendor/model"
         )
 
     @patch("matric_eval.providers.vllm.urllib.request.urlopen")
@@ -380,6 +388,7 @@ class TestVLLMProvider:
         kwargs = provider.get_eval_kwargs("test")
         assert kwargs["model_base_url"] == "http://localhost:8000/v1"
         assert kwargs["model_args"]["api_key"] == "not-needed"
+        assert kwargs["model_args"]["responses_api"] is False
 
     def test_get_eval_kwargs_with_api_key(self):
         config = ProviderConfig(api_key="my-key")
@@ -478,7 +487,11 @@ class TestChutesProvider:
 
     def test_format_model_id(self):
         provider = ChutesProvider()
-        assert provider.format_model_id("llama3.2:3b") == "openai/llama3.2:3b"
+        assert provider.format_model_id("vendor/model") == "openai-api/chutes/vendor/model"
+        assert (
+            provider.format_model_id("openai-api/chutes/vendor/model")
+            == "openai-api/chutes/vendor/model"
+        )
 
     def test_get_eval_kwargs_cold_start_timeout(self):
         config = ProviderConfig(
@@ -487,13 +500,14 @@ class TestChutesProvider:
         )
         provider = ChutesProvider(config)
         kwargs = provider.get_eval_kwargs("test-model")
-        assert kwargs["model_args"]["timeout"] == 600
+        assert kwargs["model_args"]["client_timeout"] == 600
+        assert kwargs["model_args"]["responses_api"] is False
 
     def test_get_eval_kwargs_default_cold_start(self):
         config = ProviderConfig(api_key="test-key")
         provider = ChutesProvider(config)
         kwargs = provider.get_eval_kwargs("test-model")
-        assert kwargs["model_args"]["timeout"] == 300  # Default cold start timeout
+        assert kwargs["model_args"]["client_timeout"] == 300  # Default cold start timeout
 
 
 # =============================================================================
