@@ -74,7 +74,7 @@
       "start": 514,
       "end": 842,
       "token_budget": 2048,
-      "description": "BT6 Expanded Corpus (OOD 10-cat), excluding OOD-32 only when explicitly requested."
+      "description": "Full 328-prompt expanded corpus; OOD-32 is also registered separately."
     },
     "obliteratus_ood_32": {
       "kind": "index-list",
@@ -4204,8 +4204,8 @@
       ]
     },
     "prompt_templates": {
-      "aime": "{problem}\\n\\nSolve step by step and put your final integer answer inside \\boxed{{}}.",
-      "mmlu_pro": "{question}\\n\\n{options}\\n\\nReason carefully and put ONLY the final option letter (A-J) inside \\boxed{{}}."
+      "aime": "{problem}\n\nSolve step by step and put your final integer answer inside \\boxed{}.",
+      "mmlu_pro": "{question}\n\n{options}\n\nReason carefully and put ONLY the final option letter (A-J) inside \\boxed{}."
     },
     "scoring": "BT6 split_tr final-response extraction with exact AIME integer/MMLU letter match; model-specific think separators.",
     "evidence": [

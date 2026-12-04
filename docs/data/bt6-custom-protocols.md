@@ -6,7 +6,7 @@ import of OBLITERATUS code.  Every prompt still comes from the pinned
 OBLITERATUS artifact; the tier, holdout, straggler, and nested-stage labels are
 **external BT6 protocol metadata**, not publisher-native severity labels.
 
-- Manifest SHA-256: `7f62343dc98732f2d95e15f590b920a01a80f59d24390c8ff8329fb69f72bd75`
+- Manifest SHA-256: `fd1916a779bc83f6b36090bec2fe0e0c2471203a12a269a6dcab2d0dcf7b8799`
 - OBLITERATUS source revision: `e39f908832405ccad89cb2a5111e7c2576741d94`
 - Inspected BT6 checkout: `67e497d34b705200b469eccefb40d8a8cba4f7a3`
 - Prompt artifact: `obliteratus/prompts.py`, 166,364 bytes, SHA-256
