@@ -486,12 +486,6 @@ uv build
 
 MIT. See [LICENSE](LICENSE). Benchmark datasets, model weights, and external runners retain their own terms and access conditions.
 
-## README Artwork
-
-[View all six hero styles](docs/assets/readme/README.md): precision instrument, Swiss editorial, paper sculpture,
-engineering blueprint, retro terminal, and orbital observatory. The gallery includes original PNGs and the
-prompts used to generate them.
-
 ## Acknowledgments
 
 Built on Inspect AI and the benchmark authors' datasets and evaluation protocols. The matric-cli and matric-memory projects supply the application-specific evaluation use cases.
