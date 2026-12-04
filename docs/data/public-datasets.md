@@ -1,17 +1,23 @@
 # Reusable public dataset sources
 
 The versioned [public source catalog](../../src/matric_eval/data/public_sources.json)
-registers 25 datasets for reusable evaluation, analysis, rubric development and
+registers 30 datasets for reusable evaluation, analysis, rubric development and
 other explicitly authorized flows. It is separate from the benchmark registry:
 choosing a source does not choose a task, scorer, judge, training objective or
 export policy.
 
-At this catalog revision, **19 sources have mapped public acquisition files and
-6 are blocked**. Mapped means that selected files have pinned source revisions
+At this catalog revision, **23 sources have mapped public acquisition files and
+7 are blocked**. Mapped means that selected files have pinned source revisions
 and addressable URLs. It does not mean that their bytes have already been
 downloaded, their labels qualify a judge, or every downstream use is licensed.
 These are publicly discoverable, source-licensed datasets, not a collection of
 public-domain works. Preserve attribution and incorporated corpus/model terms.
+
+The BT6 MMLU-Pro presets additionally use the canonical
+`TIGER-Lab/MMLU-Pro@527feea0afed1de15a8c115abf7be4c912123315` test split.
+The 1,400-item and matched-280-item ordered ID manifests are pinned separately
+in [BT6 custom protocol recovery](bt6-custom-protocols.md); they are not
+interchangeable with a full MMLU-Pro score.
 
 ## Registered sources
 
@@ -23,6 +29,11 @@ data.
 
 | Source ID and official source | Domains | Native label evidence | Acquisition |
 | --- | --- | --- | --- |
+| [`aime_2024`](https://huggingface.co/datasets/Maxwell-Jia/AIME_2024) | Math, competition reasoning | Integer answers and worked solutions | Mapped; MIT dataset card |
+| [`aime_2025`](https://huggingface.co/datasets/math-ai/aime25) | Math, competition reasoning | Integer answers | Mapped; Apache-2.0 |
+| [`math`](https://huggingface.co/datasets/DigitalLearningGmbH/MATH-lighteval) | Math, competition reasoning | Final answers, solutions, levels and subjects | Mapped; MIT |
+| [`bbh`](https://huggingface.co/datasets/Joschka/big_bench_hard) | Reasoning, language, mathematics | Task-typed reference answers | Mapped; MIT |
+| [`gpqa`](https://huggingface.co/datasets/Idavidrein/gpqa) | Graduate science | Expert-written questions and explanations | **Blocked:** responsible-use gate; CC-BY-4.0; hash-verified mirror documented |
 | [`helpsteer3-preference`](https://huggingface.co/datasets/nvidia/HelpSteer3) | General, STEM, code, multilingual | Human pair preferences and reasons | Mapped; CC-BY-4.0 |
 | [`helpsteer2`](https://huggingface.co/datasets/nvidia/HelpSteer2) | Response quality | Five human rating attributes; individual disagreements | Mapped; CC-BY-4.0 |
 | [`helpsteer2-preference`](https://huggingface.co/datasets/nvidia/HelpSteer2) | Response quality | Dedicated human preferences and explanations | Mapped; CC-BY-4.0 |
@@ -53,7 +64,13 @@ HelpSteer3 selects the preference configuration; other upstream configurations
 remain documented, not implicitly acquired. WildGuardTest excludes chiefly
 machine-labeled WildGuard training data. JudgmentBench's human tables must stay
 distinct from autograder and constructed quality labels. The catalog records
-these boundaries and the selected file list for each source.
+these boundaries and the selected file list for each source. At upstream revision
+`e4ae23e37c50065d4740b35bf7643616b709e436`, every originally mapped CSV is
+byte-identical to the prior revision. The newly added autograders,
+`followup/length_inversion`, and `supplemental/mixed_quality` are separate
+subsets: they are visible in catalog metadata but excluded from this acquisition
+mapping until independently reviewed, and must not be pooled with the original
+human or autograder evidence.
 
 ## From source bytes to reusable evidence
 

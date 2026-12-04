@@ -40,7 +40,8 @@ VARIANT_CONFIG: dict[str, dict[str, Any]] = {
     },
     "pro": {
         "dataset_id": "ScaleAI/SWE-bench_Pro",
-        "revision": "7ab5114912baf22bb098818e604c02fe7ad2c11f",
+        "revision": "2d52cb3df914a3fcf80c7f66738b3a88ae37fc50",
+        "config_name": "v1",
         "split": "test",
         "total_samples": 731,
         "protocol_version": "official-harness-2026",
@@ -119,6 +120,7 @@ def _records(variant: str) -> list[dict[str, Any]]:
 
     dataset = load_dataset(
         config["dataset_id"],
+        name=config.get("config_name"),
         split=config["split"],
         revision=config["revision"],
     )

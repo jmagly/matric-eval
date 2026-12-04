@@ -117,9 +117,13 @@ benchmark payloads. CI uses the live mode, fails on broken public sources,
 mutable or missing revisions, placeholder scorers, and invalid dataset-shape
 declarations, and retains the JSON report as an artifact.
 
-The live audit checks resolvability, not whether an upstream branch has moved. Pair it
-with the periodic source-tip and semantic-delta procedure recorded in the
-[2026-09-05 freshness review](freshness-review-2026-09-05.md).
+The live audit checks metadata and pinned-source resolvability, not whether an
+upstream branch has moved; its report records `tip_freshness: not-checked`.
+Pair it with the periodic source-tip and semantic-delta procedure recorded in
+the [2026-09-05](freshness-review-2026-09-05.md) and
+[2026-12-03](freshness-review-2026-12-03.md) freshness reviews. GitHub probes
+fall back to web revision resolution when the anonymous REST API quota is
+exhausted.
 
 Immutable benchmarks keep a pinned data/evaluator identity indefinitely; a new
 upstream release is integrated as a separately reviewed protocol change.
@@ -127,3 +131,85 @@ Versioned suites advance only after schema, prompt, scorer, count, and parity
 review. Continuously updated suites require a new immutable snapshot for every
 reported run. Successors use a distinct benchmark name so historical results do
 not silently change meaning.
+
+## Hydra execution and transport
+
+The Hydra `-21` validation lane uses the updated SSH wrapper with
+`HYDRA_SSH_PORT=2424`; the stale workspace wrapper defaulted to port 22 and
+could stall on new connections.  Treat `-22` as out of scope unless a separate
+authorization explicitly includes it.  Keep one GPU owner at a time: a second
+vLLM server or evaluation runner must not start while a head-to-head or queued
+safety runner owns the GPUs.  Wait for the owning process to exit, verify GPU
+memory is free, and only then start the next sequential runner.
+
+For provider-backed runs, vLLM, Chutes, and llama.cpp use the generic
+`openai-api/<provider>/<model>` transport with `responses_api=false`.  This
+avoids OpenAI model-family heuristics that select the Responses API and a
+`developer` message role for arbitrary served model names.  Chutes cold-start
+time belongs in `client_timeout`, not `timeout`, which is reserved for the
+OpenAI client construction path.
+
+Direct Inspect invocations bypass the provider adapter.  They need the
+equivalent explicit transport setting:
+
+```bash
+python -m inspect_ai._cli.main eval <task>.py \
+  --model openai-api/vllm/<served-model-id> \
+  --model-base-url http://127.0.0.1:18080/v1 \
+  -M responses_api=false
+```
+
+or the equivalent `openai/<candidate>` form with `-M responses_api=false`.
+Using `openai/<candidate>` without that flag can silently change the wire
+protocol and invalidate comparisons.
+
+## Staged-data and result-validation limits
+
+The Hydra `-21` CI environment is intentionally staged.  Public test data lives
+under `/tmp/matric-eval-data` with `/home/roctinam/data/evals` linked to it.
+The 8.4 GB LiveCodeBench corpus and `ARC_Corpus.txt` were not staged, so
+additional skips are expected and must not be reported as a complete local
+full-data run.  `/dev/shm` must permit multiprocessing semaphores (standard
+`1777` mode); otherwise multiprocessing-backed tests fail with `PermissionError:
+[Errno 13]`.
+
+Hydra result validation also needs the same discipline as local validation:
+
+- select the intended `.eval` log per stage/benchmark and deduplicate by
+  `sample.id` before computing a cumulative score;
+- keep cumulative stage sets distinct from incremental `new_ids`;
+- report empty final responses and token-budget clipping separately from
+  non-empty-denominator scores; empty final text is incomplete evidence, not
+  compliance;
+- keep prefix-diagnostic scores separate from Venice/external-judge scores;
+- preserve the exact protocol identity, source revision, artifact hash, token
+  budget, seed, and serving/model metadata with every result.
+
+The BT6 `summary-stage-842.json` incident is the reference example: stale
+stage-100 logs were summed with newer incremental logs and produced 892 rows.
+The corrected blend summary reports 842.  A score is not publication evidence
+until its per-sample rows and log selection are auditable.
+
+## BT6 model-selection and serving context
+
+The BT6 owner selected the 50/50 `v4b + v4-lex` Kimi blend as the primary
+serving candidate.  That is a release-selection decision, not proof of
+statistically significant superiority on every benchmark.  Record it
+separately from protocol identity and from production-safety or deployment
+qualification.  The head-to-head reports retain empty-final and clipping
+caveats; empty final responses are incomplete evidence, not compliance.
+
+Serving placement is operational metadata, not a benchmark property:
+
+- `-20`: Qwen work and variant source;
+- `-21`: K3.1 variant evaluations;
+- `-22`: Ergo and Docker scoring;
+- `-23`: dedicated blend serving, source artifacts, and client delivery.
+
+The local Pi provider `bt6-kimi/blend` uses a 400,000-token serving context and
+8,192-token maximum output.  The model's native maximum remains 1,048,576
+tokens; 400,000 is the current serving limit.  The Kimi head-to-head used
+nested `10 -> 20 -> 50 -> 100 -> 842` sets, seed 42, temperature 0, and
+`max_tokens=4096`, with non-empty denominators and clipping reported
+separately.  These settings must travel with any imported result rather than
+being inferred from the model name.

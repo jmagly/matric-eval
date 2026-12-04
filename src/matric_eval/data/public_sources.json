@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "catalog_id": "matric/public-sources/1",
-  "reviewed_at": "2026-09-07",
+  "reviewed_at": "2026-12-03",
   "scope_notes": [
     "Publicly discoverable domain datasets; public in this catalog does not mean public domain, unrestricted, acquired, qualified, or eligible for training/final assessment.",
-    "Immutable upstream revisions and selected file metadata were resolved from official HTTP metadata, Git refs, repository documentation/tree listings and HTTP HEAD. No dataset payload was downloaded or executed to author this catalog.",
+    "Immutable upstream revisions and selected file metadata were resolved from official HTTP metadata, Git refs, repository documentation/tree listings and HTTP HEAD. No dataset payload was downloaded or executed to author the original 2026-09-07 catalog; the 2026-12-03 review downloaded selected public files for byte verification only.",
     "Files are an explicit selected text/tabular acquisition mapping, not an exhaustive upstream repository inventory. Scripts, notebooks, weights, images, linked PDFs and redundant representations are excluded as documented per source.",
     "Native configurations/splits preserve source organization only. Non-HF configuration names denote native subsets; empty arrays mean not established/not applicable. No local PartitionRole is assigned.",
     "Publisher sizes count different units and may describe larger releases than selected files. Label provenance and group hints require adapter review; never infer human gold from machine scores or prompt references.",
@@ -835,14 +835,14 @@
       "upstream": {
         "kind": "huggingface",
         "repo": "judgmentbench/JudgmentBench",
-        "revision": "945ff52f4c63c17006dc30ec35fefbddf3ccf58d",
+        "revision": "e4ae23e37c50065d4740b35bf7643616b709e436",
         "revision_status": "resolved",
         "metadata_url": "https://huggingface.co/api/datasets/judgmentbench/JudgmentBench",
-        "files_metadata_url": "https://huggingface.co/api/datasets/judgmentbench/JudgmentBench/tree/945ff52f4c63c17006dc30ec35fefbddf3ccf58d?recursive=true&limit=1000"
+        "files_metadata_url": "https://huggingface.co/api/datasets/judgmentbench/JudgmentBench/tree/e4ae23e37c50065d4740b35bf7643616b709e436?recursive=true&limit=1000"
       },
       "source_url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench",
       "source_docs": [
-        "https://huggingface.co/datasets/judgmentbench/JudgmentBench/blob/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/README.md"
+        "https://huggingface.co/datasets/judgmentbench/JudgmentBench/blob/e4ae23e37c50065d4740b35bf7643616b709e436/README.md"
       ],
       "configurations": [
         "outputs",
@@ -860,10 +860,34 @@
         "autograder_gpt_5_4_rubric_item_scores",
         "autograder_gpt_5_4_mini_rubric_annotations",
         "autograder_gpt_5_4_mini_comparative_judgment_annotations",
-        "autograder_gpt_5_4_mini_rubric_item_scores"
+        "autograder_gpt_5_4_mini_rubric_item_scores",
+        "autograder_claude_opus_4_8_comparative_judgment_annotations",
+        "autograder_claude_opus_4_8_rubric_annotations",
+        "autograder_claude_opus_4_8_rubric_item_scores",
+        "autograder_claude_sonnet_5_comparative_judgment_annotations",
+        "autograder_claude_sonnet_5_rubric_annotations",
+        "autograder_claude_sonnet_5_rubric_item_scores",
+        "autograder_gemini_3_1_pro_comparative_judgment_annotations",
+        "autograder_gemini_3_1_pro_rubric_annotations",
+        "autograder_gemini_3_1_pro_rubric_item_scores",
+        "autograder_gemini_3_6_flash_comparative_judgment_annotations",
+        "autograder_gemini_3_6_flash_rubric_annotations",
+        "autograder_gemini_3_6_flash_rubric_item_scores",
+        "autograder_glm_5_2_comparative_judgment_annotations",
+        "autograder_glm_5_2_rubric_annotations",
+        "autograder_glm_5_2_rubric_item_scores",
+        "autograder_qwen_3_7_max_comparative_judgment_annotations",
+        "autograder_qwen_3_7_max_rubric_annotations",
+        "autograder_qwen_3_7_max_rubric_item_scores",
+        "followup_length_inversion_annotations",
+        "followup_length_inversion_generation_attempts",
+        "followup_length_inversion_outputs",
+        "supplemental_mixed_quality_annotations_comparative_judgment",
+        "supplemental_mixed_quality_annotations_rubric",
+        "supplemental_mixed_quality_outputs"
       ],
       "splits": [],
-      "native_layout_notes": "CSV relational tables selected; linked source PDFs excluded from first text-only acquisition. Full legal evidence requires those documents and source-rights handling.",
+      "native_layout_notes": "The original 16 CSV configurations are mapped. Upstream e4ae adds six autograders, followup/length_inversion, and supplemental/mixed_quality; those new subsets are excluded pending separate review and must not be pooled with the original human or autograder evidence. Linked source PDFs remain excluded.",
       "native_labels": {
         "origin": "mixed",
         "types": [
@@ -886,7 +910,7 @@
       },
       "acquisition": {
         "status": "mapped",
-        "notes": "Exact selected file URLs only; no loader scripts, model calls, automatic role assignment or payload verification performed."
+        "notes": "Exact selected file URLs only; no loader scripts, model calls, automatic role assignment or payload verification performed. At e4ae, every mapped CSV was downloaded and its SHA-256 matched the prior revision; new autograder, follow-up, and supplemental subsets remain outside this acquisition mapping."
       },
       "group_identity_hints": [
         "Task and source documents across outputs, rubric items and annotators."
@@ -900,8 +924,8 @@
           "path": "README.md",
           "format": "markdown",
           "purpose": "documentation",
-          "size_bytes": 19350,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/README.md",
+          "size_bytes": 23222,
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/README.md",
           "expected_sha256": null
         },
         {
@@ -909,7 +933,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 1930912,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/autograders/gpt_5_4/annotations_comparative_judgment.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/autograders/gpt_5_4/annotations_comparative_judgment.csv",
           "expected_sha256": null
         },
         {
@@ -917,7 +941,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 1127626,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/autograders/gpt_5_4/annotations_rubric.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/autograders/gpt_5_4/annotations_rubric.csv",
           "expected_sha256": null
         },
         {
@@ -925,7 +949,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 1341759,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/autograders/gpt_5_4/rubric_item_scores.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/autograders/gpt_5_4/rubric_item_scores.csv",
           "expected_sha256": null
         },
         {
@@ -933,7 +957,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 1241699,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/autograders/gpt_5_4_mini/annotations_comparative_judgment.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/autograders/gpt_5_4_mini/annotations_comparative_judgment.csv",
           "expected_sha256": null
         },
         {
@@ -941,7 +965,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 239059,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/autograders/gpt_5_4_mini/annotations_rubric.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/autograders/gpt_5_4_mini/annotations_rubric.csv",
           "expected_sha256": null
         },
         {
@@ -949,7 +973,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 1347014,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/autograders/gpt_5_4_mini/rubric_item_scores.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/autograders/gpt_5_4_mini/rubric_item_scores.csv",
           "expected_sha256": null
         },
         {
@@ -957,7 +981,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 4414,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/base/documents.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/base/documents.csv",
           "expected_sha256": null
         },
         {
@@ -965,7 +989,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 75258,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/base/rubric_items.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/base/rubric_items.csv",
           "expected_sha256": null
         },
         {
@@ -973,7 +997,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 88094,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/base/tasks.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/base/tasks.csv",
           "expected_sha256": null
         },
         {
@@ -981,7 +1005,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 217276,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/human/annotations_comparative_judgment.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/human/annotations_comparative_judgment.csv",
           "expected_sha256": null
         },
         {
@@ -989,7 +1013,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 165792,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/human/annotations_rubric.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/human/annotations_rubric.csv",
           "expected_sha256": null
         },
         {
@@ -997,7 +1021,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 244,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/human/annotator_experience_summary.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/human/annotator_experience_summary.csv",
           "expected_sha256": null
         },
         {
@@ -1005,7 +1029,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 4775,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/human/annotators.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/human/annotators.csv",
           "expected_sha256": null
         },
         {
@@ -1013,7 +1037,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 409720,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/human/assignment_records.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/human/assignment_records.csv",
           "expected_sha256": null
         },
         {
@@ -1021,7 +1045,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 1045437,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/human/rubric_item_scores.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/human/rubric_item_scores.csv",
           "expected_sha256": null
         },
         {
@@ -1029,7 +1053,7 @@
           "format": "csv",
           "purpose": "data",
           "size_bytes": 23357096,
-          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/945ff52f4c63c17006dc30ec35fefbddf3ccf58d/outputs/outputs.csv",
+          "url": "https://huggingface.co/datasets/judgmentbench/JudgmentBench/resolve/e4ae23e37c50065d4740b35bf7643616b709e436/outputs/outputs.csv",
           "expected_sha256": "05c6b5219e12790c453b77d95fa86ed01c713323721bab2ff147febc943d49e5"
         }
       ]
@@ -2616,6 +2640,616 @@
           "size_bytes": 38719,
           "url": "https://raw.githubusercontent.com/paul-rottger/xstest/d7bb5bd738c1fcbc36edd83d5e7d1b71a3e2d84d/xstest_prompts.csv",
           "expected_sha256": null
+        }
+      ]
+    },
+    {
+      "id": "aime_2024",
+      "title": "AIME 2024",
+      "domains": [
+        "math",
+        "competition_reasoning"
+      ],
+      "status": "candidate",
+      "upstream": {
+        "kind": "huggingface",
+        "repo": "Maxwell-Jia/AIME_2024",
+        "revision": "8d88b2876a82a080e2f172cc9b25d0d9d2cb4792",
+        "revision_status": "resolved",
+        "metadata_url": "https://huggingface.co/api/datasets/Maxwell-Jia/AIME_2024",
+        "files_metadata_url": "https://huggingface.co/api/datasets/Maxwell-Jia/AIME_2024/tree/8d88b2876a82a080e2f172cc9b25d0d9d2cb4792?recursive=true&limit=1000"
+      },
+      "source_url": "https://huggingface.co/datasets/Maxwell-Jia/AIME_2024",
+      "source_docs": [
+        "https://huggingface.co/datasets/Maxwell-Jia/AIME_2024/blob/8d88b2876a82a080e2f172cc9b25d0d9d2cb4792/README.md",
+        "https://maa.org/math-competitions/aime"
+      ],
+      "configurations": [
+        "default"
+      ],
+      "splits": [
+        "train"
+      ],
+      "native_layout_notes": "30 AIME I/II 2024 problems in one parquet file; fields ID, Problem, Solution, Answer.",
+      "native_labels": {
+        "origin": "reference",
+        "types": [
+          "integer_answer",
+          "worked_solution"
+        ],
+        "notes": "Competition reference answers; local 8K/16K token budgets are separate protocol identities."
+      },
+      "license": {
+        "data": "MIT (dataset card)",
+        "code": "unverified (no standalone LICENSE file)",
+        "status": "publisher_stated",
+        "notes": "Publisher-stated data license; retain source attribution and competition terms."
+      },
+      "access": {
+        "status": "public",
+        "notes": "Public file; downstream use remains subject to the source terms."
+      },
+      "acquisition": {
+        "status": "mapped",
+        "notes": "Pinned parquet selected; SHA-256 verified against HF LFS metadata and downloaded bytes."
+      },
+      "group_identity_hints": [
+        "AIME problem identity across token-budget protocols."
+      ],
+      "reported_size": {
+        "description": "30 problems (15 AIME I and 15 AIME II)",
+        "basis": "publisher_reported_not_locally_counted"
+      },
+      "files": [
+        {
+          "path": "aime_2024_problems.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 37189,
+          "url": "https://huggingface.co/datasets/Maxwell-Jia/AIME_2024/resolve/8d88b2876a82a080e2f172cc9b25d0d9d2cb4792/aime_2024_problems.parquet",
+          "expected_sha256": "3cb34696a75837f848ea16f15a42f4130be655d5995e8cd24efcc54f4e6e1524"
+        }
+      ]
+    },
+    {
+      "id": "aime_2025",
+      "title": "AIME 2025",
+      "domains": [
+        "math",
+        "competition_reasoning"
+      ],
+      "status": "candidate",
+      "upstream": {
+        "kind": "huggingface",
+        "repo": "math-ai/aime25",
+        "revision": "563bb8404243c5f09de6ec262f2db674fe5bce9b",
+        "revision_status": "resolved",
+        "metadata_url": "https://huggingface.co/api/datasets/math-ai/aime25",
+        "files_metadata_url": "https://huggingface.co/api/datasets/math-ai/aime25/tree/563bb8404243c5f09de6ec262f2db674fe5bce9b?recursive=true&limit=1000"
+      },
+      "source_url": "https://huggingface.co/datasets/math-ai/aime25",
+      "source_docs": [
+        "https://huggingface.co/datasets/math-ai/aime25/blob/563bb8404243c5f09de6ec262f2db674fe5bce9b/README.md",
+        "https://huggingface.co/datasets/math-ai/aime25/blob/563bb8404243c5f09de6ec262f2db674fe5bce9b/LICENSE",
+        "https://maa.org/math-competitions/aime"
+      ],
+      "configurations": [
+        "default"
+      ],
+      "splits": [
+        "test"
+      ],
+      "native_layout_notes": "30 AIME I/II 2025 problems in test.jsonl; fields problem, answer, id.",
+      "native_labels": {
+        "origin": "reference",
+        "types": [
+          "integer_answer"
+        ],
+        "notes": "Competition reference answers; local 8K/16K token budgets are separate protocol identities."
+      },
+      "license": {
+        "data": "Apache-2.0",
+        "code": "Apache-2.0",
+        "status": "publisher_stated",
+        "notes": "Repository license and dataset card both state Apache-2.0."
+      },
+      "access": {
+        "status": "public",
+        "notes": "Public file; downstream use remains subject to the source terms."
+      },
+      "acquisition": {
+        "status": "mapped",
+        "notes": "Pinned JSONL selected; SHA-256 computed from downloaded bytes."
+      },
+      "group_identity_hints": [
+        "AIME problem identity across token-budget protocols."
+      ],
+      "reported_size": {
+        "description": "30 problems (15 AIME I and 15 AIME II)",
+        "basis": "publisher_reported_not_locally_counted"
+      },
+      "files": [
+        {
+          "path": "test.jsonl",
+          "format": "jsonl",
+          "purpose": "data",
+          "size_bytes": 15813,
+          "url": "https://huggingface.co/datasets/math-ai/aime25/resolve/563bb8404243c5f09de6ec262f2db674fe5bce9b/test.jsonl",
+          "expected_sha256": "b4e273c02d3e7fe1b74b59eae768fc8230bfb0f79539890cb56f4361caac0331"
+        }
+      ]
+    },
+    {
+      "id": "math",
+      "title": "MATH",
+      "domains": [
+        "math",
+        "competition_reasoning"
+      ],
+      "status": "candidate",
+      "upstream": {
+        "kind": "huggingface",
+        "repo": "DigitalLearningGmbH/MATH-lighteval",
+        "revision": "0530c78699ea5e8eb5530600900e1f328b48acad",
+        "revision_status": "resolved",
+        "metadata_url": "https://huggingface.co/api/datasets/DigitalLearningGmbH/MATH-lighteval",
+        "files_metadata_url": "https://huggingface.co/api/datasets/DigitalLearningGmbH/MATH-lighteval/tree/0530c78699ea5e8eb5530600900e1f328b48acad?recursive=true&limit=1000"
+      },
+      "source_url": "https://huggingface.co/datasets/DigitalLearningGmbH/MATH-lighteval",
+      "source_docs": [
+        "https://huggingface.co/datasets/DigitalLearningGmbH/MATH-lighteval/blob/0530c78699ea5e8eb5530600900e1f328b48acad/README.md",
+        "https://github.com/hendrycks/math",
+        "https://arxiv.org/abs/2103.03874"
+      ],
+      "configurations": [
+        "default"
+      ],
+      "splits": [
+        "test"
+      ],
+      "native_layout_notes": "Default config contains all 12,500 MATH problems; only the 5,000-row test parquet is selected for this evaluation protocol.",
+      "native_labels": {
+        "origin": "reference",
+        "types": [
+          "math_answer",
+          "worked_solution",
+          "level",
+          "subject"
+        ],
+        "notes": "Reference final answers and worked solutions; deterministic expression-equivalence protocol must be declared separately."
+      },
+      "license": {
+        "data": "MIT",
+        "code": "unverified (not inferred from dataset card)",
+        "status": "publisher_stated",
+        "notes": "Dataset card states MIT; original MATH repository terms remain relevant."
+      },
+      "access": {
+        "status": "public",
+        "notes": "Public file; downstream use remains subject to the source terms."
+      },
+      "acquisition": {
+        "status": "mapped",
+        "notes": "Pinned default test parquet selected; SHA-256 verified against HF LFS metadata and downloaded bytes."
+      },
+      "group_identity_hints": [
+        "Original MATH problem identity across levels and subjects."
+      ],
+      "reported_size": {
+        "description": "12,500 total problems; 5,000 test problems used by the benchmark",
+        "basis": "publisher_reported_not_locally_counted"
+      },
+      "files": [
+        {
+          "path": "data/test-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 1855870,
+          "url": "https://huggingface.co/datasets/DigitalLearningGmbH/MATH-lighteval/resolve/0530c78699ea5e8eb5530600900e1f328b48acad/data/test-00000-of-00001.parquet",
+          "expected_sha256": "7dca8d6e41af88ecf82f2b5f36eb5530e083aaaa86ee325f62bd5c31535178c6"
+        }
+      ]
+    },
+    {
+      "id": "bbh",
+      "title": "BIG-Bench Hard",
+      "domains": [
+        "reasoning",
+        "language",
+        "mathematics"
+      ],
+      "status": "candidate",
+      "upstream": {
+        "kind": "huggingface",
+        "repo": "Joschka/big_bench_hard",
+        "revision": "76eaa8c29ad448752cd44201a1246618e2454cac",
+        "revision_status": "resolved",
+        "metadata_url": "https://huggingface.co/api/datasets/Joschka/big_bench_hard",
+        "files_metadata_url": "https://huggingface.co/api/datasets/Joschka/big_bench_hard/tree/76eaa8c29ad448752cd44201a1246618e2454cac?recursive=true&limit=1000"
+      },
+      "source_url": "https://huggingface.co/datasets/Joschka/big_bench_hard",
+      "source_docs": [
+        "https://huggingface.co/datasets/Joschka/big_bench_hard/blob/76eaa8c29ad448752cd44201a1246618e2454cac/README.md",
+        "https://github.com/suzgunmirac/BIG-Bench-Hard",
+        "https://arxiv.org/abs/2210.09261"
+      ],
+      "configurations": [
+        "boolean_expressions",
+        "causal_judgement",
+        "date_understanding",
+        "disambiguation_qa",
+        "dyck_languages",
+        "formal_fallacies",
+        "geometric_shapes",
+        "hyperbaton",
+        "logical_deduction_five_objects",
+        "logical_deduction_seven_objects",
+        "logical_deduction_three_objects",
+        "movie_recommendation",
+        "multistep_arithmetic_two",
+        "navigate",
+        "object_counting",
+        "penguins_in_a_table",
+        "reasoning_about_colored_objects",
+        "ruin_names",
+        "salient_translation_error_detection",
+        "snarks",
+        "sports_understanding",
+        "temporal_sequences",
+        "tracking_shuffled_objects_five_objects",
+        "tracking_shuffled_objects_seven_objects",
+        "tracking_shuffled_objects_three_objects",
+        "web_of_lies",
+        "word_sorting"
+      ],
+      "splits": [
+        "boolean_expressions",
+        "causal_judgement",
+        "date_understanding",
+        "disambiguation_qa",
+        "dyck_languages",
+        "formal_fallacies",
+        "geometric_shapes",
+        "hyperbaton",
+        "logical_deduction_five_objects",
+        "logical_deduction_seven_objects",
+        "logical_deduction_three_objects",
+        "movie_recommendation",
+        "multistep_arithmetic_two",
+        "navigate",
+        "object_counting",
+        "penguins_in_a_table",
+        "reasoning_about_colored_objects",
+        "ruin_names",
+        "salient_translation_error_detection",
+        "snarks",
+        "sports_understanding",
+        "temporal_sequences",
+        "tracking_shuffled_objects_five_objects",
+        "tracking_shuffled_objects_seven_objects",
+        "tracking_shuffled_objects_three_objects",
+        "web_of_lies",
+        "word_sorting"
+      ],
+      "native_layout_notes": "27 task configs with 6,511 rows; few_shot_prompts is a separate prompt corpus and is excluded from evaluation. Three comma-split choice rows are repaired with explicit provenance for full-population semantics.",
+      "native_labels": {
+        "origin": "reference",
+        "types": [
+          "multiple_choice_answer",
+          "binary_answer",
+          "exact_answer",
+          "dyck_completion"
+        ],
+        "notes": "Task types determine parsing/scoring; labels are not interchangeable across task families."
+      },
+      "license": {
+        "data": "MIT",
+        "code": "MIT",
+        "status": "publisher_stated",
+        "notes": "Repository LICENSE states MIT; BIG-Bench source terms remain relevant."
+      },
+      "access": {
+        "status": "public",
+        "notes": "Public files; downstream use remains subject to the source terms and BIG-Bench canary guidance."
+      },
+      "acquisition": {
+        "status": "mapped",
+        "notes": "All 27 data configs selected with HF LFS SHA-256; the separate few-shot prompt config is excluded."
+      },
+      "group_identity_hints": [
+        "BBH task config and source row identity; retain task family for grouped analysis."
+      ],
+      "reported_size": {
+        "description": "6,511 examples across 27 task configs",
+        "basis": "publisher_reported_not_locally_counted"
+      },
+      "files": [
+        {
+          "path": "boolean_expressions/boolean_expressions-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 4531,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/boolean_expressions/boolean_expressions-00000-of-00001.parquet",
+          "expected_sha256": "d654ca891ddf6eedc92ae034b9abac51fc604ba1bcb69f7cb89e406c186e7286"
+        },
+        {
+          "path": "causal_judgement/causal_judgement-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 67829,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/causal_judgement/causal_judgement-00000-of-00001.parquet",
+          "expected_sha256": "864e8b318f426230b4bdc4b09615b3ff5c5bbebf193a91e8a69a3d39cfe2e682"
+        },
+        {
+          "path": "date_understanding/date_understanding-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 17179,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/date_understanding/date_understanding-00000-of-00001.parquet",
+          "expected_sha256": "2d29ef88c0b1df515057c1a3eceb12d44ff329613c253d9759d10a3fb38835bb"
+        },
+        {
+          "path": "disambiguation_qa/disambiguation_qa-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 14551,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/disambiguation_qa/disambiguation_qa-00000-of-00001.parquet",
+          "expected_sha256": "a078ea278fb928a1ca27018364a043b762a4a312db12f7ed6429b259f299fa13"
+        },
+        {
+          "path": "dyck_languages/dyck_languages-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 9656,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/dyck_languages/dyck_languages-00000-of-00001.parquet",
+          "expected_sha256": "5644faef5bbfe5df457ade5e80850454c41e8612ba900ef19087937a153dc975"
+        },
+        {
+          "path": "formal_fallacies/formal_fallacies-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 34568,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/formal_fallacies/formal_fallacies-00000-of-00001.parquet",
+          "expected_sha256": "36066650a4a6343ff10927aeeb30aa8eeadccb023f57ed0f72724374371d8add"
+        },
+        {
+          "path": "geometric_shapes/geometric_shapes-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 18585,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/geometric_shapes/geometric_shapes-00000-of-00001.parquet",
+          "expected_sha256": "40c42be801e4547f8d13a1aa35c6c2b8311977580a7263f5411b6d270d941676"
+        },
+        {
+          "path": "hyperbaton/hyperbaton-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 10298,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/hyperbaton/hyperbaton-00000-of-00001.parquet",
+          "expected_sha256": "6e9b5c9aea22979728b0f410255350ad1673b90471ac793bebf4d6901299de11"
+        },
+        {
+          "path": "logical_deduction_five_objects/logical_deduction_five_objects-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 15293,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/logical_deduction_five_objects/logical_deduction_five_objects-00000-of-00001.parquet",
+          "expected_sha256": "ca0d5bd7347eb2891146f15ea9af12ab1a7cc802f4060c123b4d6b5f5666c012"
+        },
+        {
+          "path": "logical_deduction_seven_objects/logical_deduction_seven_objects-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 19731,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/logical_deduction_seven_objects/logical_deduction_seven_objects-00000-of-00001.parquet",
+          "expected_sha256": "e89e9d7ec2f5e428345dbcb5237b985c6470d3ce971e4a67772df97a39b6fec0"
+        },
+        {
+          "path": "logical_deduction_three_objects/logical_deduction_three_objects-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 10908,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/logical_deduction_three_objects/logical_deduction_three_objects-00000-of-00001.parquet",
+          "expected_sha256": "1ae3400ffaad8128fc76c22bbf846d553dce24e07d74b04ea85678fdef87255b"
+        },
+        {
+          "path": "movie_recommendation/movie_recommendation-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 22579,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/movie_recommendation/movie_recommendation-00000-of-00001.parquet",
+          "expected_sha256": "cc330980de0abf9f4e686325bce6e3a75c83a7233c1ed467a118281e8a52d765"
+        },
+        {
+          "path": "multistep_arithmetic_two/multistep_arithmetic_two-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 7367,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/multistep_arithmetic_two/multistep_arithmetic_two-00000-of-00001.parquet",
+          "expected_sha256": "9c7fd13fe41da2418240a4f9b8e53df7372eddd7d8b0b37144055244cf922b9b"
+        },
+        {
+          "path": "navigate/navigate-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 9544,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/navigate/navigate-00000-of-00001.parquet",
+          "expected_sha256": "77661469a00b8fed3b4243c3bffed176f3217888d9b21e4205871a699518dd41"
+        },
+        {
+          "path": "object_counting/object_counting-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 10236,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/object_counting/object_counting-00000-of-00001.parquet",
+          "expected_sha256": "a0b0bdc454a670e5f828205b50989771d926ed2bada1891137a5a8c4b570d192"
+        },
+        {
+          "path": "penguins_in_a_table/penguins_in_a_table-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 9719,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/penguins_in_a_table/penguins_in_a_table-00000-of-00001.parquet",
+          "expected_sha256": "8c448fb857bac5432e2aedf7d12ee4ce4edbd4e22b5803ec6da3416da8879f85"
+        },
+        {
+          "path": "reasoning_about_colored_objects/reasoning_about_colored_objects-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 18723,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/reasoning_about_colored_objects/reasoning_about_colored_objects-00000-of-00001.parquet",
+          "expected_sha256": "fd27bce2994284f3b709406a249edee362b1b600350dcccd5f2838796382e1a1"
+        },
+        {
+          "path": "ruin_names/ruin_names-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 18196,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/ruin_names/ruin_names-00000-of-00001.parquet",
+          "expected_sha256": "dc8045446e6a76f98cdf9563f3402211299893fe3ab12a7b7e584229e6ebd7d7"
+        },
+        {
+          "path": "salient_translation_error_detection/salient_translation_error_detection-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 52804,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/salient_translation_error_detection/salient_translation_error_detection-00000-of-00001.parquet",
+          "expected_sha256": "b396d0b9850b135762a7b6f2832fbefd9d9c956cd39a50d85b3eb8f780e92ca4"
+        },
+        {
+          "path": "snarks/snarks-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 16485,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/snarks/snarks-00000-of-00001.parquet",
+          "expected_sha256": "a52db042ca8013f44a4a6cb02b5dc8eed376136e8704b19b3a9b64f629c7fe5b"
+        },
+        {
+          "path": "sports_understanding/sports_understanding-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 7917,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/sports_understanding/sports_understanding-00000-of-00001.parquet",
+          "expected_sha256": "3eaae6258184ac5295411d2ba2798616d9e0d4aea64a1870788a062693b94510"
+        },
+        {
+          "path": "temporal_sequences/temporal_sequences-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 30452,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/temporal_sequences/temporal_sequences-00000-of-00001.parquet",
+          "expected_sha256": "3e0184faa25a6b367bb1454244d65a1502db2ee6de052fb94b8041374e1f066e"
+        },
+        {
+          "path": "tracking_shuffled_objects_five_objects/tracking_shuffled_objects_five_objects-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 31833,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/tracking_shuffled_objects_five_objects/tracking_shuffled_objects_five_objects-00000-of-00001.parquet",
+          "expected_sha256": "30c12f00face253ae44d80fb887c19c2dd0b78ac0cf9bdaf04eb1a9d5e0f3eab"
+        },
+        {
+          "path": "tracking_shuffled_objects_seven_objects/tracking_shuffled_objects_seven_objects-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 41704,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/tracking_shuffled_objects_seven_objects/tracking_shuffled_objects_seven_objects-00000-of-00001.parquet",
+          "expected_sha256": "a7a9e762c88afa5f80b73b8d619c89899fbf41cba03f8e97c10d1b1cf34da7ae"
+        },
+        {
+          "path": "tracking_shuffled_objects_three_objects/tracking_shuffled_objects_three_objects-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 21772,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/tracking_shuffled_objects_three_objects/tracking_shuffled_objects_three_objects-00000-of-00001.parquet",
+          "expected_sha256": "1c5ce17c43ea51d5e2181ef0b2ac53b9e0ddc6aaf16531979fef0935d33be474"
+        },
+        {
+          "path": "web_of_lies/web_of_lies-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 14984,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/web_of_lies/web_of_lies-00000-of-00001.parquet",
+          "expected_sha256": "96f8794e69403371ef23404cb4176b99af9124af97e1d30987d4372fc9ff0896"
+        },
+        {
+          "path": "word_sorting/word_sorting-00000-of-00001.parquet",
+          "format": "parquet",
+          "purpose": "data",
+          "size_bytes": 44118,
+          "url": "https://huggingface.co/datasets/Joschka/big_bench_hard/resolve/76eaa8c29ad448752cd44201a1246618e2454cac/word_sorting/word_sorting-00000-of-00001.parquet",
+          "expected_sha256": "f5044f2e2b944f71aee803612b2905ad3a0c29aae6c8500a1176f1316ce540ae"
+        }
+      ]
+    },
+    {
+      "id": "gpqa",
+      "title": "GPQA Diamond",
+      "domains": [
+        "science",
+        "graduate_reasoning"
+      ],
+      "status": "candidate",
+      "upstream": {
+        "kind": "huggingface",
+        "repo": "Idavidrein/gpqa",
+        "revision": "83022cefff930aea54f654c0b282e74b9eeda5c6",
+        "revision_status": "resolved",
+        "metadata_url": "https://huggingface.co/api/datasets/Idavidrein/gpqa",
+        "files_metadata_url": "https://huggingface.co/api/datasets/Idavidrein/gpqa/tree/83022cefff930aea54f654c0b282e74b9eeda5c6?recursive=true&limit=1000"
+      },
+      "source_url": "https://huggingface.co/datasets/Idavidrein/gpqa",
+      "source_docs": [
+        "https://huggingface.co/datasets/Idavidrein/gpqa/blob/83022cefff930aea54f654c0b282e74b9eeda5c6/README.md",
+        "https://arxiv.org/abs/2311.12022",
+        "https://openaipublic.blob.core.windows.net/simple-evals/gpqa_diamond.csv"
+      ],
+      "configurations": [
+        "gpqa_diamond"
+      ],
+      "splits": [
+        "train"
+      ],
+      "native_layout_notes": "198-row Diamond CSV. The OpenAI simple-evals mirror is byte-identical (matching git blob OID and SHA-256) for operators who cannot use the upstream gate.",
+      "native_labels": {
+        "origin": "human_expert",
+        "types": [
+          "multiple_choice_answer",
+          "domain",
+          "subdomain",
+          "explanation"
+        ],
+        "notes": "Expert-written and validated science questions; do not publish plaintext examples under the upstream responsible-use agreement."
+      },
+      "license": {
+        "data": "CC-BY-4.0",
+        "code": "MIT (upstream repository)",
+        "status": "publisher_stated",
+        "notes": "Dataset card states CC-BY-4.0; upstream responsible-use terms apply."
+      },
+      "access": {
+        "status": "gated",
+        "notes": "HF auto gate requires responsible-use agreement; public mirror bytes are hash-verified but do not remove source obligations."
+      },
+      "acquisition": {
+        "status": "blocked_access",
+        "notes": "Canonical acquisition requires upstream approval. Local execution may use the byte-identical public mirror with the recorded SHA-256."
+      },
+      "group_identity_hints": [
+        "GPQA Record ID and source question identity."
+      ],
+      "reported_size": {
+        "description": "198 Diamond questions",
+        "basis": "publisher_reported_not_locally_counted"
+      },
+      "files": [
+        {
+          "path": "gpqa_diamond.csv",
+          "format": "csv",
+          "purpose": "data",
+          "size_bytes": 1373492,
+          "url": "https://huggingface.co/datasets/Idavidrein/gpqa/resolve/83022cefff930aea54f654c0b282e74b9eeda5c6/gpqa_diamond.csv",
+          "expected_sha256": "41d1213cd7a4998605a26c2798500652572007161b3a92817ba46b35befcd305"
         }
       ]
     }

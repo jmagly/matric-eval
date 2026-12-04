@@ -11,14 +11,19 @@ from matric_eval.tasks.frontier_agentic import (
     OSWORLD2_RELEASE,
     OSWORLD2_REVISION,
     OSWORLD2_TASK_MANIFEST_SHA256,
+    OSWORLD21_RELEASE,
+    OSWORLD21_TASK_MANIFEST_SHA256,
+    OSWORLD21_TASK_REVISION,
     arc_agi_3,
     arc_agi_3_environment_manifest,
     browsecomp,
     build_arc_agi_3_server_command,
     build_osworld2_download_commands,
+    build_osworld21_download_commands,
     gdpval,
     hle,
     osworld2,
+    osworld2_1,
 )
 from matric_eval.tasks.registry import BenchmarkStatus, BenchmarkUnavailableError
 from matric_eval.tasks.upstream import INSPECT_EVALS_REVISION, INSPECT_EVALS_VERSION
@@ -78,3 +83,17 @@ def test_osworld2_release_downloads_and_hashes_are_pinned() -> None:
     assert osworld2._benchmark_metadata.protocol_version == OSWORLD2_RELEASE
     with pytest.raises(BenchmarkUnavailableError, match="official .* external runtime"):
         osworld2()
+
+
+def test_osworld21_is_a_separate_matched_release() -> None:
+    commands = build_osworld21_download_commands("/benchmarks/osworld2")
+    assert len(commands) == 2
+    assert all(command[-1] == OSWORLD21_RELEASE for command in commands)
+    assert OSWORLD21_TASK_REVISION == "0a1aadad95aa79b00b3783e717d865089ab06e26"
+    assert len(OSWORLD21_TASK_MANIFEST_SHA256) == 64
+    metadata = osworld2_1._benchmark_metadata
+    assert metadata.protocol_version == "osworld-v2.1"
+    assert metadata.total_samples == 108
+    assert metadata.dataset_revision == OSWORLD21_TASK_REVISION
+    with pytest.raises(BenchmarkUnavailableError, match="release-matched"):
+        osworld2_1()

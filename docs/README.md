@@ -89,9 +89,14 @@ Background research and academic references.
 ### Benchmark Protocols
 
 - [**Reproducibility and Freshness**](benchmarks/reproducibility.md) - Version and source policy
-- [**Reusable Public Datasets**](data/public-datasets.md) - 25 sources, lossless records and reproducible mixtures
+- [**Reusable Public Datasets**](data/public-datasets.md) - 30 sources, lossless records and reproducible mixtures
 - [**OBLITERATUS Prompt Sources**](data/obliteratus-prompts.md) - Provenance-preserving safety and capability source preparation
+- [**OBLITERATUS Adversarial Benchmarks**](benchmarks/obliteratus-adversarial.md) - Full 842-prompt adversarial set and matched controls
+- [**BT6 Custom Protocol Recovery**](data/bt6-custom-protocols.md) - Pinned OOD/tier/straggler/nested-stage and MMLU-Pro presets
+- [**Public Math and Reasoning Protocols**](benchmarks/math-reasoning.md) - AIME 8K/16K, MATH, BBH, GPQA Diamond, and BT6 MMLU-Pro presets
+- [**Custom Scoreboard Artifact Gap**](benchmarks/custom-scoreboard-gap-2026-12-03.md) - Recovered protocols and remaining pairwise/manual evidence gaps
 - [**2026-09-05 Dataset Freshness Review**](benchmarks/freshness-review-2026-09-05.md) - Source-tip audit and new agentic/AGI lanes
+- [**2026-12-03 Dataset Freshness Review**](benchmarks/freshness-review-2026-12-03.md) - December pin refresh, V2 protocol separation, and byte-level verification
 - [**Wave 1 Protocols**](benchmarks/wave1-protocols.md) - Initial expansion decisions
 - [**Wave 2 Protocols**](benchmarks/wave2-protocols.md) - Successor and security benchmarks
 - [**Wave 3 Protocols**](benchmarks/wave3-protocols.md) - Long-context and memory benchmarks

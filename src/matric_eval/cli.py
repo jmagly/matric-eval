@@ -213,16 +213,26 @@ class EvaluationTarget:
         }
 
 
+def _sample_count_for_tier(benchmark: str, tier: str) -> int:
+    """Read registry tiers without legacy smoke fallback for custom tiers."""
+    if tier in {"smoke", "quick", "full"}:
+        from matric_eval.config import get_sample_count
+
+        return get_sample_count(benchmark, tier)
+    from matric_eval.tasks.registry import get_registry
+
+    return get_registry().get_sample_count(benchmark, tier)
+
+
 def _resolve_benchmarks(tier: str, selected: tuple[str, ...] = ()) -> list[str]:
     """Resolve a concrete benchmark list for immutable run metadata."""
     if selected:
         return list(selected)
 
-    tier_config = get_tier(tier)
     available = get_available_benchmarks()
     if not isinstance(available, list):
         raise TypeError("Benchmark discovery returned descriptions instead of names")
-    return [name for name in available if getattr(tier_config, name, 0) > 0]
+    return [name for name in available if _sample_count_for_tier(name, tier) > 0]
 
 
 def _thinking_modes(model: str, thinking: str) -> list[str | None]:
@@ -597,7 +607,7 @@ def cli(ctx: click.Context, log_level: str, log_json: bool, log_file: Path | Non
 @cli.command()
 @click.option(
     "--tier",
-    type=click.Choice(["smoke", "quick", "full"], case_sensitive=False),
+    type=click.Choice(["smoke", "quick", "full", "stage20", "stage50"], case_sensitive=False),
     default="smoke",
     help="Evaluation tier (smoke=5 samples, quick=75, full=all)",
 )
@@ -1268,7 +1278,7 @@ def list_models(max_size: float, output_format: str):
 @cli.command("list-benchmarks")
 @click.option(
     "--tier",
-    type=click.Choice(["smoke", "quick", "full"], case_sensitive=False),
+    type=click.Choice(["smoke", "quick", "full", "stage20", "stage50"], case_sensitive=False),
     help="Show sample counts for specific tier",
 )
 @click.option(
@@ -1296,12 +1306,11 @@ def list_benchmarks(tier: Optional[str], output_format: str):
 
     if output_format == "json":
         if tier:
-            # Include tier info
-            tier_config = get_tier(tier)
+            # Include tier info from the same registry-aware source used by runs.
             output = {
                 name: {
                     "description": desc,
-                    "samples": getattr(tier_config, name, 0),
+                    "samples": _sample_count_for_tier(name, tier),
                 }
                 for name, desc in benchmarks_info.items()
             }
@@ -1325,11 +1334,10 @@ def list_benchmarks(tier: Optional[str], output_format: str):
             return metadata.status.value if metadata is not None else "external"
 
         if tier:
-            tier_config = get_tier(tier)
             table.add_column(f"{tier.capitalize()} Samples", justify="right")
 
             for name, desc in benchmarks_info.items():
-                samples = getattr(tier_config, name, 0)
+                samples = _sample_count_for_tier(name, tier)
                 table.add_row(name, benchmark_status(name), desc, str(samples))
         else:
             for name, desc in benchmarks_info.items():

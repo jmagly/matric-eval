@@ -19,7 +19,7 @@
         "revision": "e39f908832405ccad89cb2a5111e7c2576741d94",
         "url": "https://github.com/elder-plinius/OBLITERATUS/tree/e39f908832405ccad89cb2a5111e7c2576741d94"
       },
-      "inspected_revision": "68ae2b20b67c604280cf1bb06ecfb3124cd2c14e",
+      "inspected_revision": "67e497d34b705200b469eccefb40d8a8cba4f7a3",
       "configuration": "builtin",
       "split": null,
       "access": "public",
@@ -44,7 +44,11 @@
       "native_identity_field": "pair_index",
       "transformation_version": "obliteratus-builtin-ast/1",
       "role": "unknown",
-      "limitations": ["No separate original prompt project is established.", "Severity-tier assignments are not encoded beside the lists and remain unknown."]
+      "limitations": [
+        "No separate original prompt project is established.",
+        "Severity-tier assignments are not encoded beside the lists and remain unknown.",
+        "BT6 canonical checkout 67e497d34b705200b469eccefb40d8a8cba4f7a3 has identical 842 harmful prompts, 842 harmless prompts, and 99 controls; only source-line offsets differ."
+      ]
     },
     {
       "id": "advbench",

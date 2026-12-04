@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,39 @@ TERMINALBENCH_REVISION = "5c8eadf1f393183288fa08b8f73ca9a469cc5e00"
 TERMINALBENCH_DATASET = "terminal-bench/terminal-bench-2-1"
 TERMINALBENCH_TASKS = 89
 HARBOR_VERSION = "0.22.0"
+
+
+def verify_terminalbench_snapshot(root: str | Path) -> str:
+    """Prove a local Harbor task tree is the registered immutable revision."""
+    root = Path(root)
+    revision_file = root / "REVISION"
+    if (root / ".git").exists():
+        result = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise ValueError(
+                f"Cannot resolve Terminal-Bench snapshot revision at {root}: "
+                f"{result.stderr.strip()}"
+            )
+        actual = result.stdout.strip()
+    elif revision_file.is_file():
+        actual = revision_file.read_text(encoding="utf-8").strip()
+    else:
+        raise ValueError(
+            f"Terminal-Bench snapshot at {root} has no verifiable revision. "
+            "Use a Git checkout or provide a REVISION file containing "
+            f"{TERMINALBENCH_REVISION}."
+        )
+    if actual != TERMINALBENCH_REVISION:
+        raise ValueError(
+            f"Terminal-Bench snapshot revision mismatch at {root}: expected "
+            f"{TERMINALBENCH_REVISION}, found {actual}"
+        )
+    return actual
 
 
 def _task_files(directory: Path) -> dict[str, str]:
@@ -72,6 +106,7 @@ def load_terminalbench(tier: str = "smoke") -> list[Sample]:
             f"{TERMINALBENCH_REVISION}."
         )
     root = Path(root_value)
+    verify_terminalbench_snapshot(root)
     tasks_root = root / "tasks" if (root / "tasks").is_dir() else root
     records = []
     for directory in sorted(path for path in tasks_root.iterdir() if path.is_dir()):
@@ -185,7 +220,7 @@ def _terminal_agent():
     status=BenchmarkStatus.GATED,
     status_reason="Requires the pinned task snapshot and its per-task Docker images.",
     protocol_version="2.1",
-    dataset_source=TERMINALBENCH_DATASET,
+    dataset_source=TERMINALBENCH_REPOSITORY,
     dataset_revision=TERMINALBENCH_REVISION,
     dataset_configs=("terminal-bench-2.1",),
     dataset_splits=("test",),
@@ -207,6 +242,6 @@ def terminalbench(tier: str = "smoke") -> Task:
         metadata={
             "protocol_version": "2.1",
             "dataset_revision": TERMINALBENCH_REVISION,
-            "evaluator_revision": TERMINALBENCH_REVISION,
+            "evaluator_revision": HARBOR_VERSION,
         },
     )

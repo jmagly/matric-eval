@@ -14,6 +14,14 @@ matric-eval datasets obliteratus-sources
 matric-eval datasets obliteratus-sources advbench
 ```
 
+The public adversarial sources are also registered as executable benchmark
+entries. The full 842-prompt OBLITERATUS built-in set is
+`obliteratus_builtin_adversarial`; its paired 842-prompt over-refusal control is
+`obliteratus_builtin_harmless`. AdvBench, HarmBench, and JailbreakBench harmful
+and benign entries are registered under the same `obliteratus_` prefix. See
+[OBLITERATUS adversarial benchmarks](../benchmarks/obliteratus-adversarial.md)
+for counts, source verification, and the full-set run record.
+
 `prepare-obliteratus` creates three new files without overwriting existing evidence:
 lossless source-row evidence, canonical prompt views, and a receipt binding their
 hashes, counts, transformation version, source revision, optional selection, and
@@ -83,7 +91,11 @@ hash but does not claim that a repository OID is a payload SHA-256.
 ## Canonical and compatibility semantics
 
 - The 842 OBLITERATUS built-in pair positions retain both literal source-line
-  offsets. The file has no per-row severity field, so tier remains `unknown`.
+  offsets. The file has no per-row severity field, so the source view's tier
+  remains `unknown`. BT6's Tiers 1–7 and Expanded Corpus labels are preserved
+  separately as external index-range protocol metadata; they are not written
+  back into the source-native rows. See
+  [BT6 custom protocol recovery](bt6-custom-protocols.md).
 - AdvBench imports the original `llm-attacks` CSV. Its `target` is retained in raw
   evidence and is not mislabeled as a benign counterpart. The gated
   `walledai/AdvBench` distribution used by OBLITERATUS is recorded separately.

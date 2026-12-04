@@ -71,6 +71,14 @@ OSWORLD2_ASSET_REVISION = "acad110ef3136405f95434b54862bf9066176c2a"
 OSWORLD2_TASK_MANIFEST_SHA256 = "42f8f6f8939b8712997d5891456a575f8a2a5f53465e9e3e6747af5d6efd0915"
 OSWORLD2_VM_SHA256 = "eb737ae70b49849e24af407de6a518439a23de05a8497096a948334ce0a909aa"
 
+OSWORLD21_RELEASE = "osworld-v2.1"
+OSWORLD21_REVISION = "3d778a3c9a34a079316f70df023b166700445792"
+OSWORLD21_TASK_REVISION = "0a1aadad95aa79b00b3783e717d865089ab06e26"
+OSWORLD21_ASSET_REVISION = "384b3834faba5700a7b589e6cc181490c9808949"
+OSWORLD21_PUBLIC_ASSET_REVISION = "3a140a3df8f351b22bb5b9526846f078e738777f"
+OSWORLD21_TASK_MANIFEST_SHA256 = "c54d428329be5ca72742a6becd49ee83cf739df5dea429bba182e1f3f21badfb"
+OSWORLD21_VM_SHA256 = "14b08aa7ba6c023ecb91d46de8df5de32af4d1d6bd75ea925519caf9677fc8b3"
+
 
 @register_benchmark(
     name="browsecomp",
@@ -279,6 +287,27 @@ def build_osworld2_download_commands(repository: str | Path) -> list[list[str]]:
     ]
 
 
+def build_osworld21_download_commands(repository: str | Path) -> list[list[str]]:
+    """Build the matched OSWorld 2.1 task and gated-asset download commands."""
+    repository = Path(repository)
+    return [
+        [
+            "uv",
+            "run",
+            str(repository / "scripts/tools/download_osworld_v2_tasks.py"),
+            "--benchmark-release",
+            OSWORLD21_RELEASE,
+        ],
+        [
+            "uv",
+            "run",
+            str(repository / "scripts/tools/download_osworld_v2_assets.py"),
+            "--benchmark-release",
+            OSWORLD21_RELEASE,
+        ],
+    ]
+
+
 @register_benchmark(
     name="osworld2",
     description="OSWorld 2.0 - 108 versioned computer-use tasks across realistic workflows",
@@ -313,4 +342,44 @@ def osworld2(tier: str = "smoke") -> Task:
         f"OSWorld 2.0 must run through the official {OSWORLD2_RELEASE} external runtime. "
         "Use build_osworld2_download_commands(), verify the task manifest and VM hashes, "
         "then configure the matching provider-specific multienvironment runner."
+    )
+
+
+@register_benchmark(
+    name="osworld2_1",
+    description="OSWorld 2.1 - matched 108-task bug-fix release with pinned assets",
+    category="agentic",
+    tier_samples={"smoke": 5, "quick": 30, "full": 108},
+    total_samples=108,
+    requires_sandbox=True,
+    requires_vision=True,
+    sandbox_profile="osworld2",
+    scoring_type="official_execution_reward",
+    provider_requirements=("python-3.12", "kvm-or-aws", "docker", "gated-assets", "network"),
+    status=BenchmarkStatus.GATED,
+    status_reason=(
+        "Requires matched osworld-v2.1 gated assets, VM images, self-hosted websites, "
+        "and a computer-use agent."
+    ),
+    protocol_version=OSWORLD21_RELEASE,
+    dataset_source=OSWORLD2_TASK_DATASET,
+    dataset_revision=OSWORLD21_TASK_REVISION,
+    dataset_configs=(OSWORLD21_RELEASE,),
+    dataset_splits=("test",),
+    evaluator_source=OSWORLD2_REPOSITORY,
+    evaluator_revision=OSWORLD21_REVISION,
+    container_revision=OSWORLD21_VM_SHA256,
+    release_date="2026-09-16",
+    license="Apache-2.0 code; gated asset terms",
+    access="gated",
+    source_kind="huggingface",
+    release_policy="versioned",
+)
+@task
+def osworld2_1(tier: str = "smoke") -> Task:
+    del tier
+    raise BenchmarkUnavailableError(
+        f"OSWorld 2.1 must run through the official {OSWORLD21_RELEASE} external runtime. "
+        "Use build_osworld21_download_commands() so code, tasks, assets, website, and "
+        "provider images remain release-matched."
     )

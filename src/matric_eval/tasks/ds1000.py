@@ -8,6 +8,7 @@ Provides tiered evaluation support (smoke/quick/full).
 Based on https://github.com/xlang-ai/DS-1000
 """
 
+import hashlib
 import json
 import random
 from pathlib import Path
@@ -22,8 +23,23 @@ from matric_eval.prompts import get_prompt
 from matric_eval.scorers.ds1000_scorer import ds1000_scorer
 from matric_eval.tasks.registry import register_benchmark
 
-# Path to DS-1000 dataset
+# Path to DS-1000 dataset and the exact reviewed local snapshot.
 DS1000_PATH = data_path("ds1000", "ds1000.jsonl")
+DEFAULT_DS1000_PATH = DS1000_PATH
+DS1000_DATASET_REVISION = "5971d92ccc491efd513c72e5f80e1e97a07a269b"
+DS1000_DATASET_SHA256 = "57b93fbde78ba5d0cc622648b1f0770a29c8cede9ad50d6cfc2d6598f8140702"
+
+
+def verify_ds1000_snapshot(path: str | Path) -> str:
+    """Return the local JSONL SHA-256, rejecting bytes outside the reviewed pin."""
+    digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    if digest != DS1000_DATASET_SHA256:
+        raise ValueError(
+            f"DS-1000 snapshot hash mismatch for {path}: expected "
+            f"{DS1000_DATASET_SHA256}, found {digest}. Acquire the pinned "
+            f"xlangai/DS-1000 revision {DS1000_DATASET_REVISION} before evaluation."
+        )
+    return digest
 
 
 def record_to_sample(record: dict[str, Any]) -> Sample:
@@ -102,6 +118,11 @@ def load_ds1000(tier: str = "smoke") -> list[Sample]:
     if not records:
         raise ValueError(f"DS-1000 dataset is empty: {DS1000_PATH}")
 
+    # The canonical local path is hash-bound. Explicit alternate paths remain
+    # available for synthetic fixtures and independently managed snapshots.
+    if dataset_path == Path(DEFAULT_DS1000_PATH):
+        verify_ds1000_snapshot(dataset_path)
+
     # Convert to samples
     all_samples = [record_to_sample(record) for record in records]
 
@@ -131,7 +152,7 @@ def load_ds1000(tier: str = "smoke") -> list[Sample]:
     total_samples=1000,
     protocol_version="DS-1000-1.0",
     dataset_source="xlangai/DS-1000",
-    dataset_revision="4416080ac5cb80bdf7576aefb8f9a0b4d5426a44",
+    dataset_revision=DS1000_DATASET_REVISION,
     evaluator_source="matric-eval",
     evaluator_revision="0.1.0",
     license="CC-BY-SA-4.0",
