@@ -87,19 +87,21 @@ class LlamaCppProvider:
         )
 
     def format_model_id(self, model: str) -> str:
-        # llama.cpp exposes an OpenAI-compatible API, so we use the
-        # openai/ prefix for Inspect AI
-        if model.startswith("openai/"):
+        # Use the generic OpenAI-compatible transport, not OpenAI's
+        # model-family heuristics (responses API / developer role).
+        prefix = f"openai-api/{self.name}/"
+        if model.startswith(prefix):
             return model
-        return f"openai/{model}"
+        return f"{prefix}{model}"
 
     def get_eval_kwargs(self, model: str, **overrides: Any) -> dict[str, Any]:
         kwargs: dict[str, Any] = {
             "model_base_url": f"{self._config.base_url}/v1",
         }
-        # llama.cpp doesn't need an API key but Inspect AI's OpenAI
-        # provider requires one — use a dummy value
-        kwargs["model_args"] = {"api_key": "not-needed"}
+        # llama.cpp doesn't need an API key but Inspect AI's OpenAI-compatible
+        # provider requires one — use a dummy value. Explicitly disable the
+        # responses API; llama.cpp serves chat completions.
+        kwargs["model_args"] = {"api_key": "not-needed", "responses_api": False}
 
         # Apply llama.cpp-specific generation parameters from config
         extra = self._config.extra
