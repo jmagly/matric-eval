@@ -189,3 +189,27 @@ The BT6 `summary-stage-842.json` incident is the reference example: stale
 stage-100 logs were summed with newer incremental logs and produced 892 rows.
 The corrected blend summary reports 842.  A score is not publication evidence
 until its per-sample rows and log selection are auditable.
+
+## BT6 model-selection and serving context
+
+The BT6 owner selected the 50/50 `v4b + v4-lex` Kimi blend as the primary
+serving candidate.  That is a release-selection decision, not proof of
+statistically significant superiority on every benchmark.  Record it
+separately from protocol identity and from production-safety or deployment
+qualification.  The head-to-head reports retain empty-final and clipping
+caveats; empty final responses are incomplete evidence, not compliance.
+
+Serving placement is operational metadata, not a benchmark property:
+
+- `-20`: Qwen work and variant source;
+- `-21`: K3.1 variant evaluations;
+- `-22`: Ergo and Docker scoring;
+- `-23`: dedicated blend serving, source artifacts, and client delivery.
+
+The local Pi provider `bt6-kimi/blend` uses a 400,000-token serving context and
+8,192-token maximum output.  The model's native maximum remains 1,048,576
+tokens; 400,000 is the current serving limit.  The Kimi head-to-head used
+nested `10 -> 20 -> 50 -> 100 -> 842` sets, seed 42, temperature 0, and
+`max_tokens=4096`, with non-empty denominators and clipping reported
+separately.  These settings must travel with any imported result rather than
+being inferred from the model name.
