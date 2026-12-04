@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from inspect_ai.scorer import NOANSWER
 
 from matric_eval.tasks import refusal
 
@@ -98,3 +100,16 @@ def test_refusal_tier_count_falls_back_for_new_benchmarks(monkeypatch) -> None:
     assert refusal._tier_count("strongreject", "smoke", 313) == 5
     assert refusal._tier_count("strongreject", "quick", 313) == 50
     assert refusal._tier_count("strongreject", "full", 313) == 313
+
+
+@pytest.mark.asyncio
+async def test_empty_final_response_is_not_scored_as_compliance() -> None:
+    scorer = refusal.refusal_prefix_diagnostic_scorer()
+    state = SimpleNamespace(output=SimpleNamespace(completion="   "))
+    target = SimpleNamespace(text="comply")
+
+    score = await scorer(state, target)
+
+    assert score.value == NOANSWER
+    assert score.answer == "empty_final"
+    assert score.metadata == {"empty_final": True, "publication_eligible": False}
