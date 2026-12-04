@@ -7,12 +7,14 @@ from inspect_ai import Task
 
 from matric_eval.tasks.terminalbench import (
     HARBOR_VERSION,
+    TERMINALBENCH_REPOSITORY,
     TERMINALBENCH_REVISION,
     build_harbor_command,
     load_terminalbench,
     record_to_sample,
     terminal_task_scorer,
     terminalbench,
+    verify_terminalbench_snapshot,
 )
 
 
@@ -58,6 +60,22 @@ def test_registration_and_task() -> None:
     assert metadata.protocol_version == "2.1"
     assert metadata.total_samples == 89
     assert metadata.scoring_type == "official_harbor_verifier"
+    assert metadata.dataset_source == "harbor-framework/terminal-bench-2-1"
+    assert metadata.dataset_source == TERMINALBENCH_REPOSITORY
+
+
+def test_snapshot_revision_must_match_pin(tmp_path) -> None:
+    (tmp_path / "REVISION").write_text(TERMINALBENCH_REVISION + "\n", encoding="utf-8")
+    assert verify_terminalbench_snapshot(tmp_path) == TERMINALBENCH_REVISION
+
+    (tmp_path / "REVISION").write_text("0" * 40 + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="revision mismatch"):
+        verify_terminalbench_snapshot(tmp_path)
+
+
+def test_snapshot_without_revision_evidence_fails(tmp_path) -> None:
+    with pytest.raises(ValueError, match="no verifiable revision"):
+        verify_terminalbench_snapshot(tmp_path)
     with patch(
         "matric_eval.tasks.terminalbench.load_terminalbench",
         return_value=[record_to_sample({"task_id": "x"})],

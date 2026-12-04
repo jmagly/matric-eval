@@ -18,6 +18,7 @@ from inspect_ai.dataset import Sample
 
 from matric_eval.tasks.gpqa import (
     ANSWER_LETTERS,
+    GPQA_DATASET_REVISION,
     format_gpqa_prompt,
     gpqa,
     load_gpqa,
@@ -211,6 +212,28 @@ class TestLoadGpqa:
                 samples = load_gpqa(tier="smoke")
                 assert samples == []
 
+    def test_full_tier_rejects_unverified_jsonl(self, gpqa_jsonl_file: Path) -> None:
+        """A short local JSONL cannot masquerade as the full Diamond set."""
+        with patch("matric_eval.tasks.gpqa.GPQA_PATH", str(gpqa_jsonl_file)):
+            with pytest.raises(ValueError, match="full tier requires"):
+                load_gpqa(tier="full")
+
+    def test_jsonl_provenance_is_marked_local(self, gpqa_jsonl_file: Path) -> None:
+        """Local JSONL records must not claim canonical artifact identity."""
+        with patch("matric_eval.tasks.gpqa.GPQA_PATH", str(gpqa_jsonl_file)):
+            samples = load_gpqa(tier="smoke")
+        assert samples
+        assert all(s.metadata["dataset_source"] == "local-jsonl" for s in samples)
+        assert all(s.metadata["dataset_revision"] == "unverified" for s in samples)
+        assert all(s.metadata["dataset_config"] == "gpqa_diamond" for s in samples)
+
+    def test_task_metadata_distinguishes_prompt_variant(self, gpqa_jsonl_file: Path) -> None:
+        with patch("matric_eval.tasks.gpqa.GPQA_PATH", str(gpqa_jsonl_file)):
+            task = gpqa(tier="smoke", thinking=True)
+        assert task.metadata["thinking"] is True
+        assert task.metadata["protocol_version"].endswith("thinking-v1")
+        assert task.metadata["dataset_source"] == "local-jsonl"
+
     def test_reproducible_sampling(self, gpqa_jsonl_file: Path) -> None:
         """Should produce same samples with same seed."""
         with patch("matric_eval.tasks.gpqa.GPQA_PATH", str(gpqa_jsonl_file)):
@@ -277,3 +300,35 @@ class TestGpqaTierConfig:
 
         tier = get_tier("quick")
         assert tier.gpqa > 0
+
+    def test_gpqa_is_registered_with_pinned_source(self) -> None:
+        metadata = gpqa._benchmark_metadata
+        assert metadata.name == "gpqa"
+        assert metadata.total_samples == 198
+        assert metadata.tier_samples["full"] == 198
+        assert metadata.dataset_revision == GPQA_DATASET_REVISION
+        assert metadata.access.value == "gated"
+
+    def test_huggingface_choice_shuffle_is_deterministic(self) -> None:
+        record = {
+            "Question": "Which option is correct?",
+            "Correct Answer": "correct",
+            "Incorrect Answer 1": "wrong 1",
+            "Incorrect Answer 2": "wrong 2",
+            "Incorrect Answer 3": "wrong 3",
+            "High-level domain": "Physics",
+            "Subdomain": "General",
+        }
+        first = record_to_sample(record)
+        second = record_to_sample(record)
+        assert first.target == second.target
+        assert first.metadata["choices"] == second.metadata["choices"]
+        assert first.metadata["choices"][ord(first.target) - ord("A")] == "correct"
+
+    def test_csv_snapshot_checksum_is_enforced(self, tmp_path: Path) -> None:
+        gpqa_dir = tmp_path / "gpqa"
+        gpqa_dir.mkdir()
+        (gpqa_dir / "gpqa_diamond.csv").write_text("Question,Correct Answer\nQ,A\n")
+        with patch("matric_eval.tasks.gpqa.GPQA_PATH", str(gpqa_dir)):
+            with pytest.raises(ValueError, match="checksum mismatch"):
+                load_gpqa(tier="smoke")

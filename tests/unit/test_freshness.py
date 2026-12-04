@@ -87,6 +87,8 @@ def test_audit_registry_classifies_and_serializes() -> None:
         "unavailable": 1,
     }
     assert json.loads(json.dumps(report))["schema_version"] == "1"
+    assert report["scope"] == "registry-metadata-and-pinned-source-resolution"
+    assert report["tip_freshness"] == "not-checked"
     assert report["benchmarks"][0]["expected"]["total_samples"] == 1
     assert report["benchmarks"][0]["evidence_url"].endswith("/tree/" + "a" * 40)
 

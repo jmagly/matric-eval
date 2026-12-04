@@ -159,6 +159,22 @@ class TestLoadDS1000:
         finally:
             Path(temp_path).unlink()
 
+    def test_canonical_path_rejects_unreviewed_bytes(self) -> None:
+        """The default local snapshot must match the reviewed content hash."""
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False) as f:
+            f.write('{"prompt": "p", "reference_code": "r", "metadata": {}}\n')
+            temp_path = f.name
+
+        try:
+            with (
+                patch("matric_eval.tasks.ds1000.DS1000_PATH", temp_path),
+                patch("matric_eval.tasks.ds1000.DEFAULT_DS1000_PATH", temp_path),
+            ):
+                with pytest.raises(ValueError, match="snapshot hash mismatch"):
+                    load_ds1000()
+        finally:
+            Path(temp_path).unlink()
+
 
 # =============================================================================
 # Record Conversion Tests

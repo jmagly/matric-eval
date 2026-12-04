@@ -328,6 +328,13 @@ class TestGlobalRegistry:
             "tool_calling",
             "matric_cli",
             "matric_memory",
+            "gpqa",
+            "aime_2024_8k",
+            "aime_2024_16k",
+            "aime_2025_8k",
+            "aime_2025_16k",
+            "math",
+            "bbh",
         }
         registered = set(registry.list_names())
         assert expected.issubset(registered), f"Missing: {expected - registered}"

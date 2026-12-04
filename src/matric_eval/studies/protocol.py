@@ -28,6 +28,12 @@ _SELECTION_STRATEGIES = {
     "sha256-ranked-v1",
     "sha256-stratified-round-robin-v1",
 }
+# Frozen studies may use the former Harbor registry identifier for Terminal-Bench.
+# The canonical source is the GitHub repository; the Harbor ID remains a valid alias
+# for historical manifests and must not be rewritten.
+_LEGACY_DATASET_SOURCE_ALIASES = {
+    ("terminalbench", "terminal-bench/terminal-bench-2-1"): ("harbor-framework/terminal-bench-2-1"),
+}
 
 
 def _required_string(data: dict[str, Any], key: str, context: str) -> str:
@@ -289,7 +295,10 @@ class StudyProtocol:
                     f"benchmark allocation {allocation.id} revision does not match registry: "
                     f"{allocation.dataset_revision} != {metadata.dataset_revision}"
                 )
-            if metadata.dataset_source != allocation.dataset_source:
+            canonical_source = _LEGACY_DATASET_SOURCE_ALIASES.get(
+                (metadata.name, allocation.dataset_source), allocation.dataset_source
+            )
+            if metadata.dataset_source != canonical_source:
                 raise ValueError(
                     f"benchmark allocation {allocation.id} source does not match registry: "
                     f"{allocation.dataset_source} != {metadata.dataset_source}"

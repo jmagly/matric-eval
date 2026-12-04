@@ -79,10 +79,14 @@ def test_swebench_live_uses_frozen_dataset_and_official_evaluator() -> None:
         patch_dir="predictions",
         output_dir="results",
         instance_ids=("repo__issue-1",),
+        dataset_path="/snapshots/swebench-live-pinned",
     )
     assert command[:3] == ["python", "-m", "evaluation.evaluation"]
-    assert command[command.index("--dataset") + 1] == SWEBENCH_LIVE_DATASET
+    assert command[command.index("--dataset") + 1] == "/snapshots/swebench-live-pinned"
     assert command[command.index("--instance_ids") + 1] == "repo__issue-1"
     metadata = swebench_live_multilang._benchmark_metadata
     assert metadata.dataset_revision == SWEBENCH_LIVE_DATASET_REVISION
+    assert metadata.dataset_configs == ("default",)
+    assert metadata.dataset_splits == ("c", "cpp", "go", "js", "rust", "java", "ts", "cs")
     assert metadata.release_policy.value == "continuous"
+    assert SWEBENCH_LIVE_DATASET == "SWE-bench-Live/MultiLang"

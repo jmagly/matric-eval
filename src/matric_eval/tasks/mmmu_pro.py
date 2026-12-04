@@ -19,7 +19,7 @@ from matric_eval.tasks.mmmu import _discipline, _extract_answer
 from matric_eval.tasks.registry import register_benchmark
 
 MMMU_PRO_DATASET = "MMMU/MMMU_Pro"
-MMMU_PRO_DATASET_REVISION = "563f3e84bb3b90893083a1f039cfa13077f2302b"
+MMMU_PRO_DATASET_REVISION = "0d7426df4ccb3d8704a992fe6850abee7c262127"
 MMMU_PRO_EVALUATOR_REVISION = "268471d0d488258990025331c7528359c324aa25"
 MMMU_PRO_TOTAL = 1730
 MMMU_PRO_SETTINGS = {

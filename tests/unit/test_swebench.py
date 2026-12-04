@@ -16,6 +16,7 @@ import pytest
 from inspect_ai import Task
 from inspect_ai.dataset import Sample
 
+from matric_eval.tasks.registry import BenchmarkUnavailableError
 from matric_eval.tasks.swebench.factory import (
     SWEBENCH_EVALUATOR_REVISION,
     SWEBENCH_SYSTEM_PROMPT,
@@ -97,6 +98,8 @@ def test_august_2026_swebench_snapshots_and_evaluator_are_pinned() -> None:
     assert VARIANT_CONFIG["multilingual"]["revision"] == (
         "846e647b9f33c0b51b739d005d13d85493c9af09"
     )
+    assert VARIANT_CONFIG["pro"]["revision"] == "2d52cb3df914a3fcf80c7f66738b3a88ae37fc50"
+    assert VARIANT_CONFIG["pro"]["config_name"] == "v1"
     assert SWEBENCH_EVALUATOR_REVISION == "1eda2bfd205dc7d97e4dc91cfb1e7f05a2d4c504"
 
 
@@ -294,6 +297,29 @@ class TestSwebenchRegistration:
         meta = swebench_pro._benchmark_metadata
         assert meta.name == "swebench_pro"
         assert meta.requires_sandbox is True
+        assert meta.total_samples == 731
+        assert meta.dataset_configs == ("v1",)
+
+    def test_pro_v2_and_hard_have_separate_identities(self) -> None:
+        from matric_eval.tasks.swebench.pro import swebench_pro_v2, swebench_pro_v2_hard
+
+        v2 = swebench_pro_v2._benchmark_metadata
+        hard = swebench_pro_v2_hard._benchmark_metadata
+        assert (v2.name, v2.total_samples, v2.dataset_configs) == (
+            "swebench_pro_v2",
+            642,
+            ("default",),
+        )
+        assert (hard.name, hard.total_samples, hard.dataset_configs) == (
+            "swebench_pro_v2_hard",
+            51,
+            ("hard",),
+        )
+        assert v2.protocol_version != hard.protocol_version
+        with pytest.raises(BenchmarkUnavailableError, match="Harbor locked protocol"):
+            swebench_pro_v2()
+        with pytest.raises(BenchmarkUnavailableError, match="51-task subset"):
+            swebench_pro_v2_hard()
 
     def test_multilingual_registered(self) -> None:
         from matric_eval.tasks.swebench.multilingual import swebench_multilingual

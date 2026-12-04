@@ -21,7 +21,7 @@ from matric_eval.multimodal import ordered_image_content
 from matric_eval.tasks.registry import register_benchmark
 
 MMMU_DATASET = "MMMU/MMMU"
-MMMU_DATASET_REVISION = "98e6ac0cb9b7b2cd2c991b85a50762edc4aedc68"
+MMMU_DATASET_REVISION = "876ce5cb130f7f7e290ce4d9984357737d4db5cf"
 MMMU_EVALUATOR_REVISION = "268471d0d488258990025331c7528359c324aa25"
 VALID_ANSWERS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 SUBJECTS = (

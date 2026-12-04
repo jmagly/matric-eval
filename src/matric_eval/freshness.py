@@ -47,6 +47,24 @@ class SourceProbe(Protocol):
     def probe(self, metadata: BenchmarkMetadata) -> SourceProbeResult: ...
 
 
+def _github_web_revision_probe(source: str, revision: str) -> SourceProbeResult:
+    """Resolve a public GitHub revision without consuming the REST API quota."""
+    repo = "/".join(source.removeprefix("https://github.com/").strip("/").split("/")[:2])
+    immutable = len(revision) == 40 and all(char in "0123456789abcdef" for char in revision.lower())
+    view = "commit" if immutable else "tree"
+    url = f"https://github.com/{repo}/{view}/{revision}"
+    try:
+        response = httpx.head(url, timeout=20, follow_redirects=True)
+        response.raise_for_status()
+    except Exception as exc:
+        return SourceProbeResult(False, f"GitHub web probe: {type(exc).__name__}: {exc}")
+    return SourceProbeResult(
+        True,
+        f"pinned revision resolves (GitHub web HTTP {response.status_code}); "
+        "upstream tip not checked",
+    )
+
+
 class LiveSourceProbe:
     """Resolve public benchmark sources without downloading benchmark payloads."""
 
@@ -62,7 +80,10 @@ class LiveSourceProbe:
                 )
             except Exception as exc:
                 return SourceProbeResult(False, f"{type(exc).__name__}: {exc}")
-            return SourceProbeResult(True, f"resolved {info.sha}")
+            return SourceProbeResult(
+                True,
+                f"pinned revision resolves to {info.sha}; upstream tip not checked",
+            )
 
         if metadata.source_kind == BenchmarkSourceKind.GITHUB:
             source = metadata.dataset_source or ""
@@ -77,9 +98,20 @@ class LiveSourceProbe:
             try:
                 response = httpx.get(url, timeout=20, follow_redirects=True)
                 response.raise_for_status()
-            except Exception as exc:
-                return SourceProbeResult(False, f"{type(exc).__name__}: {exc}")
-            return SourceProbeResult(True, f"HTTP {response.status_code}")
+            except Exception as api_exc:
+                if metadata.dataset_revision:
+                    fallback = _github_web_revision_probe(source, metadata.dataset_revision)
+                    if fallback.resolvable:
+                        return fallback
+                    return SourceProbeResult(
+                        False,
+                        f"GitHub API: {type(api_exc).__name__}: {api_exc}; {fallback.detail}",
+                    )
+                return SourceProbeResult(False, f"{type(api_exc).__name__}: {api_exc}")
+            return SourceProbeResult(
+                True,
+                f"pinned revision resolves (HTTP {response.status_code}); upstream tip not checked",
+            )
 
         return SourceProbeResult(True, "source type has no network probe")
 
@@ -309,6 +341,8 @@ def audit_registry(
     return {
         "schema_version": AUDIT_SCHEMA_VERSION,
         "generated_at": datetime.now(UTC).isoformat(),
+        "scope": "registry-metadata-and-pinned-source-resolution",
+        "tip_freshness": "not-checked",
         "live": live,
         "summary": {
             "benchmarks": len(records),
